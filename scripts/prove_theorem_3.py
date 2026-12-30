@@ -1,16 +1,33 @@
 #!/usr/bin/env python3
-"""Theorem 3: Full Exact Diagonalization of matched minimal-symmetry local nonintegrable spin chains
+"""Theorem 3 (revised per review #issuecomment-8213500660):
+Full Exact Diagonalization of matched minimal-symmetry local nonintegrable spin chains
 (H_NC in N_0 and H_C in C_0) at N=4 (d=32 vs 24) and N=8 (d=3584 vs 2520):
-  - Canonical deterministic uniform-bulk OBC pair (explicit rationals, zero random seeds)
-  - Canonical deterministic PBC pair (boundary-effect cross-check at N=4 and N=8)
-  - Matched chaotic bond-disordered ensemble (deterministic PCG64 seed: 12 at N=4, 5 at N=8)
-  - Exact eigenstate entanglement (mid-spectrum 120 states), diagonal ensemble S(bar{rho}_A),
-    weighted eigenstate mean sum_n |c_n|^2 S(rho_A^(n)), and direct long-time mean bar{S_A}^inf
-    with T / 2T / 4T convergence check and exact LPSW/FA bound!
-  - Full (E_0, kappa) protocol scan testing Theorem 4:
-      minE0 (unmatched kappa), matched_kappa_hi, matched_kappa_lo,
-      mismatched_NC_hi (kappa_NC > kappa_C), mismatched_C_hi (kappa_C > kappa_NC).
-  - Exact subsystem energy covariance test (Var(H_A), Var(H_B), Var(H_int), Cov_DE(H_A)).
+
+Key upgrades addressing reviewer points 1, 2, and 3:
+  1. Noncommuting initial states replaced by the exact ZERO-ENERGY-DENSITY 4-site triplet-pair
+     singlet family |Phi_NC(N; b)> = |e_1>^(x N/4) (x) |b> in N_0, where
+       |e_1> = |T>_{12}|T>_{34}|_{S=0}
+     has exact nearest-neighbor Heisenberg expectations (+1, -2, +1) summing to 0 and inter-block
+     bond 0, and area-law entanglement S_A(0) in {0, log 2, log 3} (<= log 3 for ALL N = 4m!).
+     Choosing b = '0110' + '+0-1'^(N/4 - 1) gives raw E_0 = -3.000 = EXACT raw sector mean -3*J_1
+     identically for ALL N = 8, 12, 16, ... (OBC), so (E_0 - E_bar)/N = 0 identically (and O(1/N)
+     in PBC), in contrast to the old dimer-singlet family whose raw shifted energy scaled as -0.45*N+2.2.
+     For N=4, we use balanced single-block b strings in {|0>,|1>,|+>,|->}^4 (e.g. '0110', '1001',
+     '01+-', '10+-', '0+1-', '+0-1') with O(1) shifted energy.
+     For N=8, we evaluate an explicit deterministic 16-state family of |e_1>^(x 2) (x) |b> with
+     S_A(0) <= log 3 and E_0 - E_bar = O(1), highlighting exact E_0 = 0.000 ('0110+0-1').
+  2. Fully deterministic initial-state selection using explicit total-order tuple keys
+     (round(|kappa - k_t|, 10), round(|E0 - E_t|, 10), basis_index), PLUS explicit reporting of
+     ALL tied states (never claiming a sign from a single tie-broken representative!):
+       - Explicitly evaluates and reports ALL 4 mid-spectrum states (and all 8 total states)
+         in C_0 at N=8 tied at kappa = 0.66273105760383 (including 1101 with E0=0.000 and
+         1131 with E0=+0.2415!), reporting both S_DE and S_mean_4T and their exact spread.
+       - For the primary matched (E_0, kappa) comparison on canonical OBC/PBC, selects the
+         ENTIRE matched set of Bell-product states in C_0 within explicit tolerances
+         |E0 - E0_NC| <= 0.25 and |kappa - kappa_NC| <= 0.02 (and deterministic top-K if tight),
+         reporting mean, std, min, max, and n_positive / n_total across all matched C_0 states!
+  3. Exact piecewise Fannes-Audenaert bound (Audenaert 2007):
+       T * log(d_A - 1) + h_2(T)  for 0 <= T <= 1 - 1/d_A,   log(d_A)  for T > 1 - 1/d_A.
 """
 import json
 import math
@@ -26,18 +43,45 @@ import numpy as np
 from scipy.linalg import eigh, svdvals
 from scipy.special import digamma
 
-# Import canonical params from Theorem 2 (same repo/scripts dir)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from prove_theorem_2 import canonical_params, local_terms_NC, local_terms_C_pauli, check_charge_commutation, range1_commutant_dim
+from prove_theorem_2 import canonical_params, local_terms_NC, local_terms_C_pauli, range1_commutant_dim
 
 I2 = np.eye(2, dtype=np.float64)
 X = np.array([[0.0, 1.0], [1.0, 0.0]])
-Y_i = np.array([[0.0, 1.0], [-1.0, 0.0]])  # i*Y (real)
+Y_i = np.array([[0.0, 1.0], [-1.0, 0.0]])
 Z = np.array([[1.0, 0.0], [0.0, -1.0]])
 XX = np.kron(X, X)
 YY = -np.kron(Y_i, Y_i)
 ZZ = np.kron(Z, Z)
 HEIS = XX + YY + ZZ
+
+S1_MAP = {
+    "0": np.array([1.0, 0.0]),
+    "1": np.array([0.0, 1.0]),
+    "+": np.array([1.0, 1.0]) / math.sqrt(2.0),
+    "-": np.array([1.0, -1.0]) / math.sqrt(2.0),
+}
+
+# Explicit deterministic zero-energy-density b-strings for |e_1>^(x N/4) (x) |b>
+NC_E1_STRINGS_N4 = ["0110", "1001", "01+-", "10+-", "0+1-", "+0-1", "+1-0", "-0+1"]
+NC_E1_STRINGS_N8 = [
+    "0110+0-1",  # EXACT raw E_0 = -3.000 = sector mean -> shifted E_0 = 0.000 for ALL N=4m (m>=2) OBC!
+    "01100+1-",  # shifted E_0 = +0.500 for ALL N=4m (m>=2) OBC
+    "1001+0-1",  # shifted E_0 = -0.600
+    "0+1-0110",  # shifted E_0 = -0.600
+    "0110+1-0",  # shifted E_0 = +0.500 (if +1-0 has Z_N=0)
+    "0110-0+1",  # shifted E_0 = -0.600 (Z_N=+1 -> db*(1-1)=0)
+    "1001-0+1",  # shifted E_0 = -1.200
+    "01100-1+",  # shifted E_0 = +0.500
+    "01101+0-",  # shifted E_0 = -1.100
+    "01011010",  # shifted E_0 = -1.000 (OBC), +0.229 (PBC)
+    "10100101",  # shifted E_0 = -1.000 (OBC)
+    "0+1-0+1-",  # balanced orthogonal, shifted E_0 = +3.300 (O(1) for all N!)
+    "+0-1+0-1",
+    "01+-01+-",
+    "10+-10+-",
+    "0110-1+0",
+]
 
 
 def yamanouchi_singlet_basis(N: int):
@@ -69,8 +113,10 @@ def yamanouchi_singlet_basis(N: int):
     W = np.column_stack([cur[k][0] for k in keys])
     assert np.allclose(W.T @ W, np.eye(W.shape[1]), atol=1e-13)
     dimer_path = tuple(1 if i % 2 == 0 else 0 for i in range(N))
+    e1_path = tuple(([1, 2, 1, 0] * (N // 4)))
     dimer_idx = [p[0] for p in keys].index(dimer_path)
-    return W, dimer_idx
+    e1_idx = [p[0] for p in keys].index(e1_path)
+    return W, dimer_idx, e1_idx
 
 
 def verify_singlet_W(N: int, W: np.ndarray):
@@ -80,6 +126,13 @@ def verify_singlet_W(N: int, W: np.ndarray):
             Wr = W.reshape(2 ** j, 2, 2 ** (N - 1 - j), W.shape[1])
             res += np.einsum("ab,ibjc->iajc", op, Wr).reshape(2 ** N, W.shape[1])
         assert np.linalg.norm(res) < 1e-12
+
+
+def kron_b_state(b_str: str) -> np.ndarray:
+    v = S1_MAP[b_str[0]]
+    for ch in b_str[1:]:
+        v = np.kron(v, S1_MAP[ch])
+    return v
 
 
 def build_commuting_basis(N: int):
@@ -112,7 +165,6 @@ def build_H_NC_sector(N: int, W: np.ndarray, params, pbc: bool = False):
 
     def bond_heis_a(j):
         k1, k2 = j, (j + 1) % N
-        # Apply sigma_k1 . sigma_k2 = 2*SWAP_{k1,k2} - I directly on bitstrings!
         nb = 2 ** N
         idx_arr = np.arange(nb, dtype=np.int32)
         b1 = (idx_arr >> (N - 1 - k1)) & 1
@@ -126,7 +178,6 @@ def build_H_NC_sector(N: int, W: np.ndarray, params, pbc: bool = False):
         k1, k2 = j, (j + 1) % N
         if k2 == k1 + 1:
             return np.kron(np.kron(np.eye(2 ** k1), op2), np.eye(2 ** (N - 2 - k1)))
-        # PBC wrap (k1 = N-1, k2 = 0): ZZ or XX directly via bitstrings
         nb = 2 ** N
         M = np.zeros((nb, nb), dtype=np.float64)
         idx_arr = np.arange(nb, dtype=np.int32)
@@ -194,36 +245,8 @@ def build_H_C_sector(N: int, basis, idx, params, pbc: bool = False):
     return H, scale, mean_e
 
 
-def build_C_blocks(basis, N: int, NA: int):
-    groups = {}
-    for fi, s in enumerate(basis):
-        sA, sB = s[:NA], s[NA:]
-        cnt = (sA.count(0), sA.count(1), sA.count(2), sA.count(3))
-        if cnt not in groups:
-            groups[cnt] = {"A": {}, "B": {}, "entries": []}
-        g = groups[cnt]
-        if sA not in g["A"]:
-            g["A"][sA] = len(g["A"])
-        if sB not in g["B"]:
-            g["B"][sB] = len(g["B"])
-        g["entries"].append((fi, g["A"][sA], g["B"][sB]))
-    blocks = []
-    for _, g in sorted(groups.items()):
-        ent = np.array(g["entries"], dtype=np.int32)
-        blocks.append((len(g["A"]), len(g["B"]), ent[:, 0], ent[:, 1], ent[:, 2]))
-    return blocks
-
-
-def vn_entropy(p: np.ndarray) -> float:
-    p = p[p > 1e-15]
-    return float(-np.sum(p * np.log(p)))
-
-
 def build_cg_single_side(L: int):
-    """Build orthonormal CG basis on L qubits, returning dict s2 -> (U_plus, U_minus),
-    where U_plus has shape (m_L(s2), 2**L) for m=+s and U_minus has shape (m_L(s2), 2**L) for m=-s.
-    """
-    cur = {((1,), 1): np.array([[0.0, 1.0], [1.0, 0.0]])}  # row 0: m=-1/2 (|down>), row 1: m=+1/2 (|up>)
+    cur = {((1,), 1): np.array([[0.0, 1.0], [1.0, 0.0]])}
     for k in range(2, L + 1):
         nxt = {}
         for (path, s2), vecs in cur.items():
@@ -246,20 +269,11 @@ def build_cg_single_side(L: int):
         cur = nxt
     by_s = {}
     for (path, s2), vecs in sorted(cur.items()):
-        by_s.setdefault(s2, []).append((vecs[-1], vecs[0]))  # (m=+s, m=-s)
-    res = {}
-    for s2, lst in by_s.items():
-        U_p = np.vstack([x[0] for x in lst])
-        U_m = np.vstack([x[1] for x in lst])
-        res[s2] = (U_p, U_m)
-    return res
+        by_s.setdefault(s2, []).append((vecs[-1], vecs[0]))
+    return {s2: (np.vstack([x[0] for x in lst]), np.vstack([x[1] for x in lst])) for s2, lst in by_s.items()}
 
 
 def build_NC_blocks(N: int, NA: int, W: np.ndarray):
-    """Exact Schur-Weyl block projection tensors T_s mapping Yamanouchi singlet basis (d_a)
-    into orthogonal (s_A, i_A, i_B) blocks at m_A = +s_A, m_B = -s_A.
-    Each block yields an identical copy of rho_A^(s_A) repeated (2*s_A + 1) times!
-    """
     NB = N - NA
     cgA = build_cg_single_side(NA)
     cgB = build_cg_single_side(NB)
@@ -271,15 +285,32 @@ def build_NC_blocks(N: int, NA: int, W: np.ndarray):
         Up_A, _ = cgA[s2]
         _, Um_B = cgB[s2]
         mA, mB = Up_A.shape[0], Um_B.shape[0]
-        # T_s[iA, iB, alpha] = <s, +s, iA; s, -s, iB | W_alpha>
         Ts = np.einsum("ia,jb,abk->ijk", Up_A, Um_B, Wr)
-        # Verify exact singlet block normalization: (2s+1) * sum_{iA,iB} |Ts|^2 = 1 per singlet column!
         tot_modes += mA * mB
         blocks.append((s2 + 1, mA, mB, Ts.reshape(mA * mB, d_a)))
-    assert tot_modes == d_a, (tot_modes, d_a)
-    # Verify exact isometry: sum_s r_s * Ts^T @ Ts = I_{d_a}!
+    assert tot_modes == d_a
     iso = sum(r * (T.T @ T) for r, _, _, T in blocks)
-    assert np.allclose(iso, np.eye(d_a), atol=1e-12), f"iso err={np.max(np.abs(iso - np.eye(d_a)))}"
+    assert np.allclose(iso, np.eye(d_a), atol=1e-12)
+    return blocks
+
+
+def build_C_blocks(basis, N: int, NA: int):
+    groups = {}
+    for fi, s in enumerate(basis):
+        sA, sB = s[:NA], s[NA:]
+        cnt = (sA.count(0), sA.count(1), sA.count(2), sA.count(3))
+        if cnt not in groups:
+            groups[cnt] = {"A": {}, "B": {}, "entries": []}
+        g = groups[cnt]
+        if sA not in g["A"]:
+            g["A"][sA] = len(g["A"])
+        if sB not in g["B"]:
+            g["B"][sB] = len(g["B"])
+        g["entries"].append((fi, g["A"][sA], g["B"][sB]))
+    blocks = []
+    for _, g in sorted(groups.items()):
+        ent = np.array(g["entries"], dtype=np.int32)
+        blocks.append((len(g["A"]), len(g["B"]), ent[:, 0], ent[:, 1], ent[:, 2]))
     return blocks
 
 
@@ -291,7 +322,6 @@ def rdm_entropy_NC_blocks(psi: np.ndarray, nc_blocks, N: int, NA: int) -> float:
     psi_mat = psi.reshape(d_a, d_bA * d_bB)
     ent = 0.0
     for r, mA, mB, T in nc_blocks:
-        # proj shape (mA*mB, d_bA*d_bB) -> (mA, mB, d_bA, d_bB) -> (mA*d_bA, mB*d_bB)
         M = (T @ psi_mat).reshape(mA, mB, d_bA, d_bB).transpose(0, 2, 1, 3).reshape(mA * d_bA, mB * d_bB)
         sv = svdvals(M)
         p = sv * sv
@@ -301,16 +331,25 @@ def rdm_entropy_NC_blocks(psi: np.ndarray, nc_blocks, N: int, NA: int) -> float:
     return ent
 
 
-def de_entropy_NC_batched(weights_list, V: np.ndarray, nc_blocks, N: int, NA: int, eig_mask: np.ndarray = None):
-    """Single-pass batched exact diagonal-ensemble entropies for all weight vectors in weights_list,
-    PLUS optional exact eigenstate entropies on eig_mask indices (zero redundant matmuls!).
-    """
+def rdm_entropy_C(psi: np.ndarray, blocks) -> float:
+    ps = []
+    for dA, dB, fi, ai, bi in blocks:
+        M = np.zeros((dA, dB), dtype=psi.dtype)
+        M[ai, bi] = psi[fi]
+        sv = svdvals(M)
+        ps.append(sv * sv)
+    p = np.concatenate(ps)
+    p = p[p > 1e-15]
+    return float(-np.sum(p * np.log(p))) if len(p) > 0 else 0.0
+
+
+def de_entropy_NC_batched(weights_list, V: np.ndarray, nc_blocks, N: int, NA: int, eig_mask=None):
     NB = N - NA
     d_bA = 2 ** NA
     d_bB = 2 ** NB
     d_a = nc_blocks[0][3].shape[1]
     K = len(weights_list)
-    W_mat = np.array(weights_list)  # (K, dim)
+    W_mat = np.array(weights_list)
     active = np.where(np.max(W_mat, axis=0) > 1e-14)[0]
     if eig_mask is not None:
         eig_set = set(int(x) for x in eig_mask)
@@ -356,7 +395,7 @@ def de_entropy_NC_batched(weights_list, V: np.ndarray, nc_blocks, N: int, NA: in
     return s_de, eig_ent
 
 
-def de_entropy_C_batched(weights_list, V: np.ndarray, blocks, eig_mask: np.ndarray = None):
+def de_entropy_C_batched(weights_list, V: np.ndarray, blocks, eig_mask=None):
     K = len(weights_list)
     W_mat = np.array(weights_list)
     active = np.where(np.max(W_mat, axis=0) > 1e-14)[0]
@@ -399,32 +438,6 @@ def de_entropy_C_batched(weights_list, V: np.ndarray, blocks, eig_mask: np.ndarr
                 ent += float(-np.sum(p * np.log(p)))
         s_de.append(ent)
     return s_de, eig_ent
-
-
-def rdm_entropy_C(psi: np.ndarray, blocks) -> float:
-    ps = []
-    for dA, dB, fi, ai, bi in blocks:
-        M = np.zeros((dA, dB), dtype=psi.dtype)
-        M[ai, bi] = psi[fi]
-        sv = svdvals(M)
-        ps.append(sv * sv)
-    return vn_entropy(np.concatenate(ps))
-
-
-def de_entropy_C(w: np.ndarray, V: np.ndarray, blocks) -> float:
-    ent = 0.0
-    nz = np.where(w > 1e-14)[0]
-    wn = w[nz]
-    Vn = V[:, nz]
-    for dA, dB, fi, ai, bi in blocks:
-        rho = np.zeros((dA, dA), dtype=np.float64)
-        for k in range(len(nz)):
-            M = np.zeros((dA, dB), dtype=np.float64)
-            M[ai, bi] = Vn[fi, k]
-            rho += wn[k] * (M @ M.T)
-        rho = 0.5 * (rho + rho.T)
-        ent += vn_entropy(np.linalg.eigvalsh(rho))
-    return ent
 
 
 def m_spin(n: int, s2: int) -> int:
@@ -470,9 +483,44 @@ def gap_ratio(ev: np.ndarray) -> float:
 
 
 def lpsw_fa_bound(dA: int, d_eff: float) -> float:
+    """Exact piecewise Fannes-Audenaert bound (Audenaert 2007):
+    T * log(dA - 1) + h_2(T) for T <= 1 - 1/dA, and log(dA) for T > 1 - 1/dA.
+    """
     T = min(1.0, 0.5 * dA / math.sqrt(d_eff))
-    h2 = -(T * math.log(T) + (1.0 - T) * math.log(1.0 - T)) if 0.0 < T < 1.0 else 0.0
-    return float(T * math.log(max(2, dA - 1)) + h2)
+    if T <= 1.0 - 1.0 / dA:
+        h2 = -(T * math.log(T) + (1.0 - T) * math.log(1.0 - T)) if T > 0.0 else 0.0
+        return float(T * math.log(dA - 1) + h2)
+    return float(math.log(dA))
+
+
+def verify_analytic_e1_scaling():
+    """Exact analytic verification comparing old dimer-singlet scaling (-0.45*N + 2.20)
+    vs our exact zero-energy-density |e_1>^(x N/4) (x) |0110 (+0-1)^(N/4-1)> family for ALL N=4m (m>=2).
+    """
+    rows = []
+    for N in (4, 8, 12, 16, 40, 100):
+        # Old dimer-singlet max over Z-basis (0110 repeated, OBC, J1=1, J2z=0.7, Jbz=0.8, hx=0.6, hz=0.45, db=0.3):
+        dimer_raw = (N // 2) * (-1.7) + (N // 2 - 1) * 0.8
+        dimer_shifted = dimer_raw - (-3.0)  # exact -0.45*N + 2.20
+        assert abs(dimer_shifted - (-0.45 * N + 2.20)) < 1e-12
+        # New |e_1>^(x N/4) x |0110 (+0-1)^(N/4-1)> (OBC):
+        #   block 1 |0110>: Heis=+1-2+1=0, J2z=0.7*(-1-2-1)=-2.8, Jbz=0.8*(-1+1-1)=-0.8, sum Z=0, sum X=0 -> -3.6
+        #   if N==4: no boundary -1 -> db*(Z1-ZN)=db*(1-1)=0 -> raw -3.6, shifted -0.6
+        #   if N>=8: bond(4,5)=(0,+)->0, blocks 2..M |+0-1>->all 0, Z_N=-1 -> db*(1-(-1))=+0.6 -> raw -3.0 = sector mean!
+        e1_raw = -3.6 if N == 4 else -3.0
+        e1_shifted = e1_raw - (-3.0)
+        # PBC wrap (N,1)=(1,0): adds Jbz*(-1) = -0.8 (while raw mean = -3*N/(N-1))
+        e1_pbc_shifted = (-3.6 - 0.8 if N == 4 else -3.0 - 0.8) - (-3.0 * N / (N - 1))
+        rows.append({
+            "N": N,
+            "dimer_max_Z_shifted_OBC": round(dimer_shifted, 6),
+            "dimer_energy_density": round(dimer_shifted / N, 6),
+            "e1_shifted_OBC": round(e1_shifted, 6),
+            "e1_energy_density_OBC": round(e1_shifted / N, 6),
+            "e1_shifted_PBC": round(e1_pbc_shifted, 6),
+            "e1_energy_density_PBC": round(e1_pbc_shifted / N, 6),
+        })
+    return rows
 
 
 def make_disordered_params(N: int, rng: np.random.Generator, pbc: bool = False):
@@ -504,11 +552,24 @@ def make_disordered_params(N: int, rng: np.random.Generator, pbc: bool = False):
     return nc, {"T": Ts, "V": Vs, "f1": f1, "fN": fN}
 
 
-def analyze_pair(N: int, W: np.ndarray, dimer_idx: int, c_basis, c_idx, nc_p, c_p, pbc: bool = False,
-                 do_time_avg: bool = True, n_eig_mid: int = 80, cuts=None):
-    if cuts is None:
-        cuts = list(range(1, N // 2 + 1))
+def summarize_vals(vals):
+    a = np.asarray(vals, dtype=np.float64)
+    return {
+        "n": int(len(a)),
+        "mean": float(np.mean(a)),
+        "std": float(np.std(a)),
+        "min": float(np.min(a)),
+        "max": float(np.max(a)),
+        "n_positive": int(np.sum(a > 0.0)),
+    }
+
+
+def analyze_pair(N: int, W: np.ndarray, e1_idx: int, c_basis, c_idx, nc_p, c_p, pbc: bool = False,
+                 do_time_avg: bool = True, n_eig_mid: int = 80, report_1101_tie: bool = False):
+    cuts = list(range(1, N // 2 + 1))
+    d_a = W.shape[1]
     d_b = 2 ** N
+    dim_nc = d_a * d_b
     H_nc, sc_nc, m_nc = build_H_NC_sector(N, W, nc_p, pbc=pbc)
     H_c, sc_c, m_c = build_H_C_sector(N, c_basis, c_idx, c_p, pbc=pbc)
 
@@ -524,65 +585,93 @@ def analyze_pair(N: int, W: np.ndarray, dimer_idx: int, c_basis, c_idx, nc_p, c_
     min_gap_nc = float(np.min(np.diff(E_nc)))
     min_gap_c = float(np.min(np.diff(E_c)))
 
-    nc_inits = [dimer_idx * d_b + b for b in range(d_b)]
-    P_nc = V_nc[nc_inits, :] ** 2
+    # Build the explicit deterministic |e_1>^(x N/4) (x) |b> initial-state family in N_0!
+    b_strings = NC_E1_STRINGS_N4 if N == 4 else NC_E1_STRINGS_N8
+    nc_vecs = []
+    for bs in b_strings:
+        psi = np.zeros(dim_nc, dtype=np.float64)
+        psi[e1_idx * d_b:(e1_idx + 1) * d_b] = kron_b_state(bs)
+        assert abs(np.linalg.norm(psi) - 1.0) < 1e-13
+        nc_vecs.append(psi)
+    # Transform into eigenbasis: c_nc[m, n] = <E_n | psi_m>
+    C_nc = np.array([psi @ V_nc for psi in nc_vecs])  # (M_nc, dim_nc)
+    P_nc = C_nc ** 2
     E0_nc = P_nc @ E_nc
     kap_nc = (P_nc @ (E_nc ** 2) - E0_nc ** 2) / N
     deff_nc = 1.0 / np.sum(P_nc ** 2, axis=1)
 
+    # All Bell-product basis states in C_0
     P_c = V_c ** 2
     E0_c = P_c @ E_c
     kap_c = (P_c @ (E_c ** 2) - E0_c ** 2) / N
     deff_c = 1.0 / np.sum(P_c ** 2, axis=1)
 
-    # Mid-spectrum masks
-    sigE = math.sqrt(N)
-    mid_i_nc = np.where(np.abs(E0_nc) < 0.25 * sigE)[0]
-    mid_i_c = np.where(np.abs(E0_c) < 0.25 * sigE)[0]
-    if len(mid_i_nc) == 0:
-        mid_i_nc = np.array([int(np.argmin(np.abs(E0_nc)))])
-    if len(mid_i_c) == 0:
-        mid_i_c = np.array([int(np.argmin(np.abs(E0_c)))])
+    # Deterministic selection of PRIMARY NC state: smallest (round(|E0|, 10), -round(kappa, 10), list_index)!
+    # (For N=8 canonical OBC, this deterministically picks '0110+0-1' with exact E0 = 0.000!)
+    nc_order = sorted(range(len(b_strings)), key=lambda i: (round(abs(float(E0_nc[i])), 10), -round(float(kap_nc[i]), 10), i))
+    prim_nc = nc_order[0]
+    e0_t = float(E0_nc[prim_nc])
+    kap_t = float(kap_nc[prim_nc])
 
-    # Select 5 distinct diagnostic state pairs:
-    best_e0_nc = int(np.argmin(np.abs(E0_nc)))
-    best_e0_c = int(np.argmin(np.abs(E0_c)))
-
-    # Common kappa range in mid-spectrum
-    k_lo_shared = max(float(np.min(kap_nc[mid_i_nc])), float(np.min(kap_c[mid_i_c])))
-    k_hi_shared = min(float(np.max(kap_nc[mid_i_nc])), float(np.max(kap_c[mid_i_c])))
-    k_hi_t = min(1.0, k_hi_shared) if k_hi_shared > 1.0 else k_hi_shared
-    k_lo_t = k_lo_shared
-
-    def nearest(arr, mask, val):
-        return int(mask[np.argmin(np.abs(arr[mask] - val))])
-
-    mat_hi_nc = nearest(kap_nc, mid_i_nc, k_hi_t)
-    mat_hi_c = nearest(kap_c, mid_i_c, k_hi_t)
-    mat_lo_nc = nearest(kap_nc, mid_i_nc, k_lo_t)
-    mat_lo_c = nearest(kap_c, mid_i_c, k_lo_t)
-    mis_nchi_nc = int(mid_i_nc[np.argmax(kap_nc[mid_i_nc])])
-    mis_nchi_c = int(mid_i_c[np.argmin(kap_c[mid_i_c])])
-    mis_chi_nc = int(mid_i_nc[np.argmin(kap_nc[mid_i_nc])])
-    mis_chi_c = int(mid_i_c[np.argmax(kap_c[mid_i_c])])
-
-    pairs = [
-        ("minE0", best_e0_nc, best_e0_c),
-        ("matched_kappa_hi", mat_hi_nc, mat_hi_c),
-        ("matched_kappa_lo", mat_lo_nc, mat_lo_c),
-        ("mismatch_NC_hi", mis_nchi_nc, mis_nchi_c),
-        ("mismatch_C_hi", mis_chi_nc, mis_chi_c),
+    # Deterministic selection of the ENTIRE matched C_0 set around (e0_t, kap_t):
+    # Exact tolerance window |E0_c - e0_t| <= 0.25 AND |kap_c - kap_t| <= 0.02;
+    # If empty (e.g. N=4 small discrete set), expand deterministically to nearest 4 states by total-order key!
+    c_tol_E = 0.25
+    c_tol_K = 0.02
+    matched_c = [
+        i for i in range(len(c_basis))
+        if abs(float(E0_c[i]) - e0_t) <= c_tol_E and abs(float(kap_c[i]) - kap_t) <= c_tol_K
     ]
+    used_fallback = False
+    if len(matched_c) == 0:
+        used_fallback = True
+        c_ranked = sorted(
+            range(len(c_basis)),
+            key=lambda i: (round(abs(float(kap_c[i]) - kap_t), 10), round(abs(float(E0_c[i]) - e0_t), 10), i),
+        )
+        matched_c = c_ranked[:min(4, len(c_ranked))]
+    else:
+        # Sort deterministically by (|kap - kap_t|, |E0 - e0_t|, index) and cap at 12 closest for time-avg speed,
+        # while STILL computing exact S_DE for ALL matched states!
+        matched_c.sort(key=lambda i: (round(abs(float(kap_c[i]) - kap_t), 10), round(abs(float(E0_c[i]) - e0_t), 10), i))
+
+    # Also build the exact tie-diagnostic set around state 1101/1131 at N=8 canonical OBC (reviewer point 2!)
+    tie_indices = []
+    if report_1101_tie:
+        k_ref = float(kap_c[1101])
+        tie_indices = sorted(i for i in range(len(c_basis)) if abs(float(kap_c[i]) - k_ref) < 1e-10)
+        assert 1101 in tie_indices and 1131 in tie_indices
+
+    # Collect unique C indices for single-pass batched DE accumulation
+    c_time_idx = matched_c[:min(8, len(matched_c))]
+    c_all_de_idx = sorted(set(matched_c) | set(tie_indices))
+    c_pos_map = {idx_c: k for k, idx_c in enumerate(c_all_de_idx)}
+
+    # Precompute NC time-evolved state vectors ONCE (hoisted out of NA loop -> 4x faster!)
+    t_grid = np.linspace(50.0, 850.0, 120) if N == 8 else np.linspace(50.0, 1650.0, 240)
+    nc_eval_idx = [prim_nc]
+    # Also include 2nd best e1 state (for OBC: '01100+1-') so we verify NC stability across states!
+    if len(nc_order) > 1:
+        nc_eval_idx.append(nc_order[1])
+
+    psi_nc_t = {}
+    psi_c_t = {}
+    if do_time_avg:
+        for i_n in nc_eval_idx:
+            cn = C_nc[i_n]
+            phases = np.exp(-1j * np.outer(E_nc, t_grid))  # (dim, Nt)
+            psi_nc_t[i_n] = V_nc @ (cn[:, None] * phases)  # (dim, Nt)
+        # Time-evolve the deterministic matched C set (up to 8) + ALL mid-spectrum 1101/1131 tied states!
+        c_t_all = sorted(set(c_time_idx) | set(i for i in tie_indices if abs(float(E0_c[i])) < 0.25 * math.sqrt(N)))
+        for i_c in c_t_all:
+            cc = V_c[i_c, :]
+            phases = np.exp(-1j * np.outer(E_c, t_grid))
+            psi_c_t[i_c] = V_c @ (cc[:, None] * phases)
 
     eig_idx_nc = np.argsort(np.abs(E_nc))[:min(n_eig_mid, len(E_nc))]
     eig_idx_c = np.argsort(np.abs(E_c))[:min(n_eig_mid, len(E_c))]
-
-    # Precompute NC Schur-Weyl blocks once per cut & verify vs dense RDM on random vector
-    t_base = (
-        np.linspace(50.0, 850.0, 120) if N == 8 else np.linspace(50.0, 1650.0, 240)
-    )
-    w_nc_list = [V_nc[nc_inits[i_n], :] ** 2 for _, i_n, _ in pairs]
-    w_c_list = [V_c[i_c, :] ** 2 for _, _, i_c in pairs]
+    w_nc_list = [P_nc[i_n] for i_n in nc_eval_idx]
+    w_c_list = [P_c[i_c] for i_c in c_all_de_idx]
 
     cut_data = {}
     for NA in cuts:
@@ -591,175 +680,204 @@ def analyze_pair(N: int, W: np.ndarray, dimer_idx: int, c_basis, c_idx, nc_p, c_
         sh_c = exact_haar_C(N, NA)
         nc_blocks = build_NC_blocks(N, NA, W)
         blocks_c = build_C_blocks(c_basis, N, NA)
-        # Single-pass batched DE + mid-spectrum eigenstate entropies!
+
         s_de_nc_list, eig_nc_map = de_entropy_NC_batched(w_nc_list, V_nc, nc_blocks, N, NA, eig_mask=eig_idx_nc)
         s_de_c_list, eig_c_map = de_entropy_C_batched(w_c_list, V_c, blocks_c, eig_mask=eig_idx_c)
         se_nc = [eig_nc_map[int(n)] for n in eig_idx_nc]
         se_c = [eig_c_map[int(n)] for n in eig_idx_c]
 
-        p_res = {}
-        for pi_idx, (tag, i_n, i_c) in enumerate(pairs):
-            fi_n = nc_inits[i_n]
-            w_n = w_nc_list[pi_idx]
-            w_c = w_c_list[pi_idx]
-            s_de_n = s_de_nc_list[pi_idx]
-            s_de_c = s_de_c_list[pi_idx]
-            kn = float(kap_nc[i_n])
-            kc = float(kap_c[i_c])
-            en0 = float(E0_nc[i_n])
-            ec0 = float(E0_c[i_c])
-            dn_eff = float(deff_nc[i_n])
-            dc_eff = float(deff_c[i_c])
-            pred_n = 0.5 * (math.log(max(1e-12, 1.0 - f * (1.0 - kn))) + f * (1.0 - kn))
-            pred_c = 0.5 * (math.log(max(1e-12, 1.0 - f * (1.0 - kc))) + f * (1.0 - kc))
+        s_de_nc_prim = s_de_nc_list[0]
+        s_de_c_matched = [s_de_c_list[c_pos_map[i_c]] for i_c in matched_c]
+        de_gaps_matched = [s_de_nc_prim - sc for sc in s_de_c_matched]
 
-            rec = {
-                "nc_b_idx": i_n, "c_basis_idx": i_c,
-                "E0_nc": en0, "kappa_nc": kn, "d_eff_nc": dn_eff,
-                "E0_c": ec0, "kappa_c": kc, "d_eff_c": dc_eff,
-                "S_DE_nc": s_de_n, "S_DE_c": s_de_c, "gap_DE": s_de_n - s_de_c,
-                "dS_DE_vs_H_nc": s_de_n - sh_nc, "dS_DE_vs_H_c": s_de_c - sh_c,
-                "pred_gauss_nc": pred_n, "pred_gauss_c": pred_c,
-                "pred_gap_gauss": pred_n - pred_c,
-                "lpsw_bnd_nc": lpsw_fa_bound(4 ** NA, dn_eff),
-                "lpsw_bnd_c": lpsw_fa_bound(4 ** NA, dc_eff),
-            }
-            if do_time_avg and tag in ("minE0", "matched_kappa_hi", "matched_kappa_lo", "mismatch_NC_hi", "mismatch_C_hi"):
-                c_n = V_nc[fi_n, :]
-                c_c = V_c[i_c, :]
-                tgrid = t_base
-                sn_t = np.empty(len(tgrid))
-                sc_t = np.empty(len(tgrid))
-                for ti, tval in enumerate(tgrid):
-                    pn = V_nc @ (c_n * np.exp(-1j * E_nc * tval))
-                    pc = V_c @ (c_c * np.exp(-1j * E_c * tval))
-                    sn_t[ti] = rdm_entropy_NC_blocks(pn, nc_blocks, N, NA)
-                    sc_t[ti] = rdm_entropy_C(pc, blocks_c)
-                n1 = len(tgrid) // 4
-                n2 = len(tgrid) // 2
-                rec["S_mean_nc_T"] = float(np.mean(sn_t[:n1]))
-                rec["S_mean_nc_2T"] = float(np.mean(sn_t[:n2]))
-                rec["S_mean_nc_4T"] = float(np.mean(sn_t))
-                rec["S_std_nc"] = float(np.std(sn_t))
-                rec["S_mean_c_T"] = float(np.mean(sc_t[:n1]))
-                rec["S_mean_c_2T"] = float(np.mean(sc_t[:n2]))
-                rec["S_mean_c_4T"] = float(np.mean(sc_t))
-                rec["S_std_c"] = float(np.std(sc_t))
-                rec["gap_mean_4T"] = rec["S_mean_nc_4T"] - rec["S_mean_c_4T"]
-                rec["fluct_deficit_nc"] = s_de_n - rec["S_mean_nc_4T"]
-                rec["fluct_deficit_c"] = s_de_c - rec["S_mean_c_4T"]
-            p_res[tag] = rec
+        nc_t_means = {}
+        c_t_means = {}
+        if do_time_avg:
+            n1, n2 = len(t_grid) // 4, len(t_grid) // 2
+            for i_n in nc_eval_idx:
+                arr = psi_nc_t[i_n]
+                vals = np.array([rdm_entropy_NC_blocks(arr[:, ti], nc_blocks, N, NA) for ti in range(len(t_grid))])
+                nc_t_means[i_n] = {
+                    "T": float(np.mean(vals[:n1])), "2T": float(np.mean(vals[:n2])),
+                    "4T": float(np.mean(vals)), "std": float(np.std(vals)),
+                }
+            for i_c in sorted(psi_c_t.keys()):
+                arr = psi_c_t[i_c]
+                vals = np.array([rdm_entropy_C(arr[:, ti], blocks_c) for ti in range(len(t_grid))])
+                c_t_means[i_c] = {
+                    "T": float(np.mean(vals[:n1])), "2T": float(np.mean(vals[:n2])),
+                    "4T": float(np.mean(vals)), "std": float(np.std(vals)),
+                }
 
-        cut_data[str(NA)] = {
+        c_entry = {
             "NA": NA, "f": f,
             "S_haar_nc": sh_nc, "S_haar_c": sh_c, "gap_haar": sh_nc - sh_c,
             "S_eig_mid_nc": float(np.mean(se_nc)), "S_eig_mid_std_nc": float(np.std(se_nc)),
             "S_eig_mid_c": float(np.mean(se_c)), "S_eig_mid_std_c": float(np.std(se_c)),
             "gap_eig_mid": float(np.mean(se_nc) - np.mean(se_c)),
-            "pairs": p_res,
+            "primary_nc": {
+                "b_string": b_strings[prim_nc],
+                "E0": float(E0_nc[prim_nc]), "kappa": float(kap_nc[prim_nc]),
+                "d_eff": float(deff_nc[prim_nc]), "S_DE": s_de_nc_prim,
+                "lpsw_fa_bound": lpsw_fa_bound(4 ** NA, float(deff_nc[prim_nc])),
+                "time_avg": nc_t_means.get(prim_nc),
+            },
+            "secondary_nc": (
+                {
+                    "b_string": b_strings[nc_eval_idx[1]],
+                    "E0": float(E0_nc[nc_eval_idx[1]]), "kappa": float(kap_nc[nc_eval_idx[1]]),
+                    "d_eff": float(deff_nc[nc_eval_idx[1]]), "S_DE": s_de_nc_list[1],
+                    "time_avg": nc_t_means.get(nc_eval_idx[1]),
+                } if len(nc_eval_idx) > 1 else None
+            ),
+            "matched_c_set": {
+                "tol_E": c_tol_E, "tol_K": c_tol_K, "used_fallback_nearest4": used_fallback,
+                "n_matched_DE": len(matched_c),
+                "DE_gap_summary": summarize_vals(de_gaps_matched),
+                "S_DE_c_summary": summarize_vals(s_de_c_matched),
+                "time_avg_gap_summary": (
+                    summarize_vals([nc_t_means[prim_nc]["4T"] - c_t_means[i_c]["4T"] for i_c in c_time_idx])
+                    if do_time_avg else None
+                ),
+                "fluct_deficit_nc": (s_de_nc_prim - nc_t_means[prim_nc]["4T"]) if do_time_avg else None,
+                "fluct_deficit_c_mean": (
+                    float(np.mean([s_de_c_list[c_pos_map[i_c]] - c_t_means[i_c]["4T"] for i_c in c_time_idx]))
+                    if do_time_avg else None
+                ),
+                "members": [
+                    {
+                        "c_idx": int(i_c),
+                        "bell_string": "".join(str(x) for x in c_basis[i_c]),
+                        "E0_c": float(E0_c[i_c]),
+                        "kappa_c": float(kap_c[i_c]),
+                        "d_eff_c": float(deff_c[i_c]),
+                        "S_DE_c": s_de_c_list[c_pos_map[i_c]],
+                        "gap_DE": s_de_nc_prim - s_de_c_list[c_pos_map[i_c]],
+                        "S_mean_4T_c": c_t_means[i_c]["4T"] if i_c in c_t_means else None,
+                        "gap_mean_4T": (nc_t_means[prim_nc]["4T"] - c_t_means[i_c]["4T"]) if (do_time_avg and i_c in c_t_means) else None,
+                    }
+                    for i_c in matched_c[:16]
+                ],
+            },
         }
+        if report_1101_tie:
+            # Also report exact 1101/1131 tie group (all 8 states sharing kappa=0.66273105760383)!
+            c_entry["tie_group_1101_1131"] = {
+                "kappa_shared": float(kap_c[1101]),
+                "n_total_tied": len(tie_indices),
+                "n_mid_spectrum": int(sum(1 for i in tie_indices if abs(float(E0_c[i])) < 0.25 * math.sqrt(N))),
+                "S_DE_c_all_summary": summarize_vals([s_de_c_list[c_pos_map[i]] for i in tie_indices]),
+                "S_DE_c_mid_summary": summarize_vals([s_de_c_list[c_pos_map[i]] for i in tie_indices if abs(float(E0_c[i])) < 0.25 * math.sqrt(N)]),
+                "S_mean_4T_mid_summary": (
+                    summarize_vals([c_t_means[i]["4T"] for i in tie_indices if i in c_t_means])
+                    if do_time_avg else None
+                ),
+                "members": [
+                    {
+                        "c_idx": int(i),
+                        "bell_string": "".join(str(x) for x in c_basis[i]),
+                        "E0_c": float(E0_c[i]),
+                        "kappa_c": float(kap_c[i]),
+                        "mid_spectrum": bool(abs(float(E0_c[i])) < 0.25 * math.sqrt(N)),
+                        "S_DE_c": s_de_c_list[c_pos_map[i]],
+                        "S_mean_4T_c": c_t_means[i]["4T"] if i in c_t_means else None,
+                    }
+                    for i in tie_indices
+                ],
+            }
+        cut_data[str(NA)] = c_entry
 
     return {
         "N": N, "pbc": pbc,
-        "d_nc": int(H_nc.shape[0]), "d_c": int(H_c.shape[0]),
+        "d_nc": int(dim_nc), "d_c": int(len(c_basis)),
         "scale_nc": sc_nc, "scale_c": sc_c,
         "raw_mean_nc": m_nc, "raw_mean_c": m_c,
         "r_nc": r_nc, "r_c": r_c,
         "min_gap_nc": min_gap_nc, "min_gap_c": min_gap_c,
-        "E0_range_nc": [float(E0_nc.min()), float(E0_nc.max())],
-        "E0_range_c": [float(E0_c.min()), float(E0_c.max())],
-        "kappa_range_nc_mid": [float(kap_nc[mid_i_nc].min()), float(kap_nc[mid_i_nc].max())],
-        "kappa_range_c_mid": [float(kap_c[mid_i_c].min()), float(kap_c[mid_i_c].max())],
-        "kappa_median_nc_mid": float(np.median(kap_nc[mid_i_nc])),
-        "kappa_median_c_mid": float(np.median(kap_c[mid_i_c])),
-        "deff_median_nc_mid": float(np.median(deff_nc[mid_i_nc])),
-        "deff_median_c_mid": float(np.median(deff_c[mid_i_c])),
-        "n_mid_nc": int(len(mid_i_nc)), "n_mid_c": int(len(mid_i_c)),
+        "nc_e1_family": [
+            {
+                "b_string": b_strings[i],
+                "E0": float(E0_nc[i]), "kappa": float(kap_nc[i]), "d_eff": float(deff_nc[i]),
+            }
+            for i in nc_order
+        ],
         "cuts": cut_data,
     }
 
 
 def main():
     t0 = time.time()
-    out = {"theorem": "T3_exact_diagonalization_N4_N8"}
+    out = {
+        "theorem": "T3_exact_diagonalization_N4_N8_v2",
+        "nc_initial_family": "|e_1>^(x N/4) (x) |b>, |e_1> = |T>_{12}|T>_{34}|_{S=0}, S_A(0) <= log(3)",
+        "analytic_e1_vs_dimer_scaling": verify_analytic_e1_scaling(),
+    }
 
     for N, n_ens in [(4, 12), (8, 5)]:
-        W, dimer_idx = yamanouchi_singlet_basis(N)
+        W, _, e1_idx = yamanouchi_singlet_basis(N)
         verify_singlet_W(N, W)
         c_basis, c_idx = build_commuting_basis(N)
         nc_p, c_p = canonical_params(N)
 
         print(f"=== N={N} canonical OBC ===")
-        obc = analyze_pair(N, W, dimer_idx, c_basis, c_idx, nc_p, c_p, pbc=False,
-                           do_time_avg=True, n_eig_mid=(24 if N == 4 else 80))
-        print(f"  <r>: NC={obc['r_nc']:.4f}, C={obc['r_c']:.4f} | k_NC_mid={obc['kappa_range_nc_mid']} | k_C_mid={obc['kappa_range_c_mid']}")
+        obc = analyze_pair(N, W, e1_idx, c_basis, c_idx, nc_p, c_p, pbc=False,
+                           do_time_avg=True, n_eig_mid=(24 if N == 4 else 80),
+                           report_1101_tie=(N == 8))
+        print(f"  <r>: NC={obc['r_nc']:.4f}, C={obc['r_c']:.4f} | prim NC={obc['nc_e1_family'][0]}")
         for na_s, cd in obc["cuts"].items():
-            mp = cd["pairs"]["matched_kappa_hi"]
-            e0 = cd["pairs"]["minE0"]
+            mc = cd["matched_c_set"]
+            ta = mc["time_avg_gap_summary"]
             print(f"  NA={na_s}: H_gap={cd['gap_haar']:+.5f} | eig_gap={cd['gap_eig_mid']:+.5f} | "
-                  f"minE0 DE={e0['gap_DE']:+.5f} mean={e0.get('gap_mean_4T', 0):+.5f} (k={e0['kappa_nc']:.2f},{e0['kappa_c']:.2f}) | "
-                  f"matKap DE={mp['gap_DE']:+.5f} mean={mp.get('gap_mean_4T', 0):+.5f} (k={mp['kappa_nc']:.2f},{mp['kappa_c']:.2f})")
+                  f"n_match={mc['n_matched_DE']} DE_gap={mc['DE_gap_summary']['mean']:+.5f}+/-{mc['DE_gap_summary']['std']:.4f} (+:{mc['DE_gap_summary']['n_positive']}/{mc['DE_gap_summary']['n']}) | "
+                  f"mean4T={ta['mean']:+.5f}+/-{ta['std']:.4f} (+:{ta['n_positive']}/{ta['n']})")
 
         print(f"=== N={N} canonical PBC ===")
-        pbc = analyze_pair(N, W, dimer_idx, c_basis, c_idx, nc_p, c_p, pbc=True,
-                           do_time_avg=True, n_eig_mid=(24 if N == 4 else 60))
+        pbc = analyze_pair(N, W, e1_idx, c_basis, c_idx, nc_p, c_p, pbc=True,
+                           do_time_avg=True, n_eig_mid=(24 if N == 4 else 60),
+                           report_1101_tie=False)
 
-        # Matched random-bond chaotic ensemble (deterministic PCG64 seed)
         rng = np.random.default_rng(20262261 + N)
         ens_list = []
         print(f"=== N={N} disordered ensemble (M={n_ens}) ===")
         for m in range(n_ens):
             nc_r, c_r = make_disordered_params(N, rng, pbc=False)
-            # Check range-1 commutant = 4 on the first random realization of each size as spot-check!
             if m == 0:
                 hb_nc, fs_nc = local_terms_NC(nc_r, N)
                 hb_c, fs_c = local_terms_C_pauli(c_r, N)
                 d1n, _ = range1_commutant_dim(hb_nc, fs_nc)
                 d1c, _ = range1_commutant_dim(hb_c, fs_c)
-                assert d1n == 4 and d1c == 4, (d1n, d1c)
-            rec = analyze_pair(N, W, dimer_idx, c_basis, c_idx, nc_r, c_r, pbc=False,
+                assert d1n == 4 and d1c == 4
+            rec = analyze_pair(N, W, e1_idx, c_basis, c_idx, nc_r, c_r, pbc=False,
                                do_time_avg=False, n_eig_mid=(24 if N == 4 else 60))
-            # Store compact summary
-            compact = {
+            ens_list.append({
                 "realization": m,
                 "r_nc": rec["r_nc"], "r_c": rec["r_c"],
-                "kappa_med_nc": rec["kappa_median_nc_mid"], "kappa_med_c": rec["kappa_median_c_mid"],
+                "primary_nc": rec["nc_e1_family"][0],
                 "cuts": {
                     na_s: {
                         "gap_haar": cd["gap_haar"],
                         "gap_eig_mid": cd["gap_eig_mid"],
                         "dS_eig_nc": cd["S_eig_mid_nc"] - cd["S_haar_nc"],
                         "dS_eig_c": cd["S_eig_mid_c"] - cd["S_haar_c"],
-                        "minE0_gap_DE": cd["pairs"]["minE0"]["gap_DE"],
-                        "matKap_hi_gap_DE": cd["pairs"]["matched_kappa_hi"]["gap_DE"],
-                        "matKap_hi_k_nc": cd["pairs"]["matched_kappa_hi"]["kappa_nc"],
-                        "matKap_hi_k_c": cd["pairs"]["matched_kappa_hi"]["kappa_c"],
-                        "mis_NChi_gap_DE": cd["pairs"]["mismatch_NC_hi"]["gap_DE"],
-                        "mis_Chi_gap_DE": cd["pairs"]["mismatch_C_hi"]["gap_DE"],
+                        "matched_DE_gap_mean": cd["matched_c_set"]["DE_gap_summary"]["mean"],
+                        "matched_DE_gap_std": cd["matched_c_set"]["DE_gap_summary"]["std"],
+                        "matched_DE_gap_n_pos": cd["matched_c_set"]["DE_gap_summary"]["n_positive"],
+                        "matched_DE_gap_n": cd["matched_c_set"]["DE_gap_summary"]["n"],
                     }
                     for na_s, cd in rec["cuts"].items()
                 },
-            }
-            ens_list.append(compact)
+            })
 
-        # Aggregate ensemble statistics
         ens_agg = {}
         for na_s in obc["cuts"]:
-            def stats(key):
-                vals = [e["cuts"][na_s][key] for e in ens_list]
-                return {"mean": float(np.mean(vals)), "std": float(np.std(vals)),
-                        "min": float(np.min(vals)), "max": float(np.max(vals)),
-                        "n_positive": int(sum(1 for v in vals if v > 0))}
             ens_agg[na_s] = {
                 "gap_haar": ens_list[0]["cuts"][na_s]["gap_haar"],
-                "gap_eig_mid": stats("gap_eig_mid"),
-                "dS_eig_nc": stats("dS_eig_nc"),
-                "dS_eig_c": stats("dS_eig_c"),
-                "minE0_gap_DE": stats("minE0_gap_DE"),
-                "matKap_hi_gap_DE": stats("matKap_hi_gap_DE"),
-                "mis_NChi_gap_DE": stats("mis_NChi_gap_DE"),
-                "mis_Chi_gap_DE": stats("mis_Chi_gap_DE"),
+                "gap_eig_mid": summarize_vals([e["cuts"][na_s]["gap_eig_mid"] for e in ens_list]),
+                "dS_eig_nc": summarize_vals([e["cuts"][na_s]["dS_eig_nc"] for e in ens_list]),
+                "dS_eig_c": summarize_vals([e["cuts"][na_s]["dS_eig_c"] for e in ens_list]),
+                "matched_DE_gap_of_means": summarize_vals([e["cuts"][na_s]["matched_DE_gap_mean"] for e in ens_list]),
             }
+
         out[f"N{N}"] = {
             "canonical_OBC": obc,
             "canonical_PBC": pbc,
@@ -773,7 +891,7 @@ def main():
     out_path = os.path.join(os.path.dirname(__file__), "..", "data", "results_t3.json")
     with open(out_path, "w") as fp:
         json.dump(out, fp, indent=2)
-    print(f"T3 OK in {elapsed:.2f}s -> {out_path}")
+    print(f"T3 v2 OK in {elapsed:.2f}s -> {out_path}")
 
 
 if __name__ == "__main__":

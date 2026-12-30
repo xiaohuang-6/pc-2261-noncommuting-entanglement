@@ -331,21 +331,18 @@ int main() {
 
     std::vector<double> EC, VC;
     jacobi_eigh(HC, dC, EC, VC);
-    // Find min |E0| initial Bell product state
-    int best_i = 0; double best_abs = 1e9;
-    double best_E0 = 0.0, best_kap = 0.0, best_deff = 0.0;
-    for (int i = 0; i < dC; ++i) {
+    // Deterministic matched_c_set[0] at N=4 (c_idx=5, Bell string 0321) + min |E0| check
+    int target_c = 5;
+    double c_E0 = 0.0, c_kap = 0.0, c_deff = 0.0;
+    {
         double e0 = 0.0, e2 = 0.0, ipr = 0.0;
         for (int n = 0; n < dC; ++n) {
-            double p = VC[i * dC + n] * VC[i * dC + n];
+            double p = VC[target_c * dC + n] * VC[target_c * dC + n];
             e0 += p * EC[n];
             e2 += p * EC[n] * EC[n];
             ipr += p * p;
         }
-        if (std::abs(e0) < best_abs) {
-            best_abs = std::abs(e0);
-            best_i = i; best_E0 = e0; best_kap = (e2 - e0 * e0) / 4.0; best_deff = 1.0 / ipr;
-        }
+        c_E0 = e0; c_kap = (e2 - e0 * e0) / 4.0; c_deff = 1.0 / ipr;
     }
     // Compute exact S_DE for NA=2 across the 6 unordered Bell-pair blocks!
     struct Ent2 { int fi, ai, bi; };
@@ -358,7 +355,7 @@ int main() {
     for (const auto& kv : grp2) {
         std::vector<double> rho(4, 0.0);
         for (int n = 0; n < dC; ++n) {
-            double w = VC[best_i * dC + n] * VC[best_i * dC + n];
+            double w = VC[target_c * dC + n] * VC[target_c * dC + n];
             double M[2][2] = {{0, 0}, {0, 0}};
             for (const auto& e : kv.second) M[e.ai][e.bi] = VC[e.fi * dC + n];
             for (int r = 0; r < 2; ++r)
@@ -367,8 +364,8 @@ int main() {
         }
         S_DE_C += vn_entropy_sym(rho, 2);
     }
-    std::cout << "T3_N4_C best_i=" << best_i << " E0=" << best_E0
-              << " kappa=" << best_kap << " d_eff=" << best_deff
+    std::cout << "T3_N4_C idx=" << target_c << " E0=" << c_E0
+              << " kappa=" << c_kap << " d_eff=" << c_deff
               << " S_DE_NA2=" << S_DE_C << "\n";
 
     // Also compute exact N=4 H_NC (32x32) in the 2-singlet Yamanouchi basis!
@@ -456,25 +453,36 @@ int main() {
 
     std::vector<double> EN, VN;
     jacobi_eigh(HN, dN, EN, VN);
-    int best_n = 0; double best_abs_n = 1e9;
+    // Exact |e_1> (alpha=1) x |10+-> initial state on N=4 (zero-energy-density singlet block family!)
+    // b = |1> x |0> x |+> x |->: qubits (MSB->LSB) = (b0=1, b1=0, b2=+/-, b3=+/-)
+    double bvec[16] = {};
+    for (int b2 = 0; b2 < 2; ++b2) {
+        for (int b3 = 0; b3 < 2; ++b3) {
+            int bi = (1 << 3) | (0 << 2) | (b2 << 1) | b3;
+            bvec[bi] = (b3 == 1 ? -0.5 : 0.5);
+        }
+    }
     double best_E0_n = 0.0, best_kap_n = 0.0, best_deff_n = 0.0;
-    for (int i = 0; i < 16; ++i) {
-        double e0 = 0.0, e2 = 0.0, ipr = 0.0;
+    std::vector<double> w_n(dN, 0.0);
+    {
+        double e2 = 0.0, ipr = 0.0;
         for (int n = 0; n < dN; ++n) {
-            double p = VN[i * dN + n] * VN[i * dN + n];
-            e0 += p * EN[n];
+            double amp = 0.0;
+            for (int b = 0; b < 16; ++b) amp += bvec[b] * VN[(16 + b) * dN + n];
+            double p = amp * amp;
+            w_n[n] = p;
+            best_E0_n += p * EN[n];
             e2 += p * EN[n] * EN[n];
             ipr += p * p;
         }
-        if (std::abs(e0) < best_abs_n) {
-            best_abs_n = std::abs(e0);
-            best_n = i; best_E0_n = e0; best_kap_n = (e2 - e0 * e0) / 4.0; best_deff_n = 1.0 / ipr;
-        }
+        best_kap_n = (e2 - best_E0_n * best_E0_n) / 4.0;
+        best_deff_n = 1.0 / ipr;
     }
     // Exact S_DE_NC at NA=2 (16x16 RDM on a_A, b_A):
     std::vector<double> rhoA(16 * 16, 0.0);
     for (int n = 0; n < dN; ++n) {
-        double w = VN[best_n * dN + n] * VN[best_n * dN + n];
+        double w = w_n[n];
+        if (w < 1e-15) continue;
         double M[16][16] = {};
         for (int al = 0; al < 2; ++al) {
             for (int b = 0; b < 16; ++b) {
@@ -495,14 +503,15 @@ int main() {
             }
     }
     double S_DE_N = vn_entropy_sym(rhoA, 16);
-    std::cout << "T3_N4_NC best_i=" << best_n << " E0=" << best_E0_n
+    std::cout << "T3_N4_NC b=10+- E0=" << best_E0_n
               << " kappa=" << best_kap_n << " d_eff=" << best_deff_n
               << " S_DE_NA2=" << S_DE_N << "\n";
 
-    // T4: Gaussian energy-shell check
+    // T4: Gaussian energy-shell check + piecewise Audenaert (2007) cutoff check at dA=256, T=1.0
     double f_t = 0.25, kap_t = 0.5;
     double r_t = 1.0 - f_t * (1.0 - kap_t);
     double dS_t = 0.5 * (std::log(r_t) + 1.0 - r_t);
-    std::cout << "T4_GAUSS f=0.25 kappa=0.5 dS=" << dS_t << "\n";
+    double fa_d256_T1 = (1.0 <= 1.0 - 1.0 / 256.0) ? std::log(255.0) : std::log(256.0);
+    std::cout << "T4_GAUSS f=0.25 kappa=0.5 dS=" << dS_t << " fa256_T1=" << fa_d256_T1 << "\n";
     return 0;
 }

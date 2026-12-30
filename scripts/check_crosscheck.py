@@ -69,32 +69,37 @@ def main():
             m = re.search(r"g2_err=([0-9.eE+-]+)", ln)
             assert m and abs(float(m.group(1))) < 1e-14
         elif ln.startswith("T3_N4_C"):
-            m = re.search(r"best_i=(\d+)\s+E0=([0-9.eE+-]+)\s+kappa=([0-9.eE+-]+)\s+d_eff=([0-9.eE+-]+)\s+S_DE_NA2=([0-9.eE+-]+)", ln)
+            m = re.search(r"idx=(\d+)\s+E0=([0-9.eE+-]+)\s+kappa=([0-9.eE+-]+)\s+d_eff=([0-9.eE+-]+)\s+S_DE_NA2=([0-9.eE+-]+)", ln)
             assert m, ln
-            py_p = t3["N4"]["canonical_OBC"]["cuts"]["2"]["pairs"]["minE0"]
+            py_m = t3["N4"]["canonical_OBC"]["cuts"]["2"]["matched_c_set"]["members"][0]
             t3_c_err = max(
-                abs(float(m.group(2)) - py_p["E0_c"]),
-                abs(float(m.group(3)) - py_p["kappa_c"]),
-                abs(float(m.group(4)) - py_p["d_eff_c"]),
-                abs(float(m.group(5)) - py_p["S_DE_c"]),
+                abs(float(m.group(2)) - py_m["E0_c"]),
+                abs(float(m.group(3)) - py_m["kappa_c"]),
+                abs(float(m.group(4)) - py_m["d_eff_c"]),
+                abs(float(m.group(5)) - py_m["S_DE_c"]),
             )
-            assert int(m.group(1)) == py_p["c_basis_idx"]
+            assert int(m.group(1)) == py_m["c_idx"]
         elif ln.startswith("T3_N4_NC"):
-            m = re.search(r"best_i=(\d+)\s+E0=([0-9.eE+-]+)\s+kappa=([0-9.eE+-]+)\s+d_eff=([0-9.eE+-]+)\s+S_DE_NA2=([0-9.eE+-]+)", ln)
+            m = re.search(r"b=(\S+)\s+E0=([0-9.eE+-]+)\s+kappa=([0-9.eE+-]+)\s+d_eff=([0-9.eE+-]+)\s+S_DE_NA2=([0-9.eE+-]+)", ln)
             assert m, ln
-            py_p = t3["N4"]["canonical_OBC"]["cuts"]["2"]["pairs"]["minE0"]
+            py_n = t3["N4"]["canonical_OBC"]["cuts"]["2"]["primary_nc"]
             t3_n_err = max(
-                abs(float(m.group(2)) - py_p["E0_nc"]),
-                abs(float(m.group(3)) - py_p["kappa_nc"]),
-                abs(float(m.group(4)) - py_p["d_eff_nc"]),
-                abs(float(m.group(5)) - py_p["S_DE_nc"]),
+                abs(float(m.group(2)) - py_n["E0"]),
+                abs(float(m.group(3)) - py_n["kappa"]),
+                abs(float(m.group(4)) - py_n["d_eff"]),
+                abs(float(m.group(5)) - py_n["S_DE"]),
             )
-            assert int(m.group(1)) == py_p["nc_b_idx"]
+            assert m.group(1) == py_n["b_string"]
         elif ln.startswith("T4_GAUSS"):
-            m = re.search(r"dS=([0-9.eE+-]+)", ln)
+            m = re.search(r"dS=([0-9.eE+-]+)\s+fa256_T1=([0-9.eE+-]+)", ln)
             assert m, ln
             ref = [r for r in t4["dS_table"] if r["f"] == "1/4" and r["kappa"] == 0.5][0]
-            t4_err = abs(float(m.group(1)) - arb_mid(ref["dS_DE_minus_Haar"]))
+            ref_fa = [r for r in t4["lpsw_fa_bounds_demo"] if r["dA"] == 256 and r["d_eff"] == 1500][0]
+            t4_err = max(
+                abs(float(m.group(1)) - arb_mid(ref["dS_DE_minus_Haar"])),
+                abs(float(m.group(2)) - ref_fa["FA_entropy_gap_bound"]) - 1e-6 if abs(float(m.group(2)) - ref_fa["FA_entropy_gap_bound"]) > 1e-6 else 0.0,
+            )
+            assert abs(float(m.group(2)) - ref_fa["FA_entropy_gap_bound"]) < 1e-6
 
     assert mc_ok and t3_c_err is not None and t3_n_err is not None and t4_err is not None
     assert max_t1 < 1e-13, max_t1

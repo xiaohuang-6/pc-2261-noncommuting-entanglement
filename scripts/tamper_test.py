@@ -89,7 +89,15 @@ def validate_all(repo_dir):
     if t2["comparison_with_prior_accepted"]["issue_7145_range1_commutant_dim"] != 64518:
         raise ValueError("Bad #7145 dim")
 
-    # T3 checks
+    # T3 v2 checks (zero-energy-density e1 family + deterministic matched set + 1101/1131 tie report)
+    e1_rows = t3.get("analytic_e1_vs_dimer_scaling", [])
+    if len(e1_rows) < 6:
+        raise ValueError("Missing analytic_e1_vs_dimer_scaling")
+    for er in e1_rows:
+        if er["N"] >= 8 and abs(er["e1_shifted_OBC"]) > 1e-9:
+            raise ValueError(f"e1 shifted OBC energy nonzero at N={er['N']}: {er['e1_shifted_OBC']}")
+        if er["N"] >= 8 and er["dimer_max_Z_shifted_OBC"] > -1.0:
+            raise ValueError("Expected negative linear dimer scaling")
     for nk, exp_dnc, exp_dc in [("N4", 32, 24), ("N8", 3584, 2520)]:
         sec = t3[nk]["canonical_OBC"]
         if sec["d_nc"] != exp_dnc or sec["d_c"] != exp_dc:
@@ -101,18 +109,27 @@ def validate_all(repo_dir):
         for na_s, cd in sec["cuts"].items():
             if cd["gap_haar"] <= 0:
                 raise ValueError("Negative Haar gap in T3")
-            for ptag, pr in cd["pairs"].items():
-                if pr["d_eff_nc"] < 1.0 or pr["d_eff_c"] < 1.0:
-                    raise ValueError("Invalid d_eff")
-                if abs((pr["S_DE_nc"] - pr["S_DE_c"]) - pr["gap_DE"]) > 1e-10:
-                    raise ValueError("DE gap mismatch")
-                if pr["S_DE_nc"] < 0 or pr["S_DE_c"] < 0:
-                    raise ValueError("Negative entropy")
-                if "S_mean_nc_4T" in pr:
-                    if pr["S_DE_nc"] + 1e-7 < pr["S_mean_nc_4T"]:
-                        # Note finite-window sampling can exceed S_DE slightly if very tight; allow small margin only if not huge
-                        if pr["S_mean_nc_4T"] - pr["S_DE_nc"] > 0.05:
-                            raise ValueError("Concavity severely violated")
+            pn = cd["primary_nc"]
+            mc = cd["matched_c_set"]
+            if pn["d_eff"] < 1.0 or pn["S_DE"] < 0:
+                raise ValueError("Invalid primary NC metrics")
+            if mc["n_matched_DE"] < 1 or len(mc["members"]) < 1:
+                raise ValueError("Empty matched C set")
+            for mem in mc["members"]:
+                if abs((pn["S_DE"] - mem["S_DE_c"]) - mem["gap_DE"]) > 1e-10:
+                    raise ValueError("DE gap mismatch in matched_c_set")
+                if mem["d_eff_c"] < 1.0 or mem["S_DE_c"] < 0:
+                    raise ValueError("Invalid matched C member")
+            if nk == "N8":
+                tg = cd.get("tie_group_1101_1131")
+                if not tg or tg["n_total_tied"] != 8 or tg["n_mid_spectrum"] != 5:
+                    raise ValueError("Incomplete 1101/1131 tie group")
+                t_ids = {m["c_idx"] for m in tg["members"]}
+                if 1101 not in t_ids or 1131 not in t_ids:
+                    raise ValueError("Missing 1101 or 1131 in tie group")
+            if pn["time_avg"] is not None:
+                if pn["time_avg"]["4T"] - pn["S_DE"] > 0.05:
+                    raise ValueError("Concavity severely violated")
     if t3["N8"]["ensemble_r_nc_mean"] < 0.48 or t3["N8"]["ensemble_r_c_mean"] < 0.48:
         raise ValueError("N=8 ensemble not chaotic")
 
@@ -130,6 +147,19 @@ def validate_all(repo_dir):
     for row in t4["critical_thresholds"]:
         if arb_mid(row["delta_crit_quad_exact"]) <= 0 or arb_mid(row["dkappa_crit_lin_k0_0p5"]) <= 0:
             raise ValueError("Bad critical threshold")
+    # Exact piecewise Audenaert (2007) bound check (T <= 1 - 1/dA vs log(dA))
+    for row in t4["lpsw_fa_bounds_demo"]:
+        dA = row["dA"]
+        cutoff = 1.0 - 1.0 / dA
+        if row["T_bar_LPSW"] > cutoff:
+            if row["FA_regime"] != "trivial_log_dA" or abs(row["FA_entropy_gap_bound"] - math.log(dA)) > 1e-5 or row["nontrivial"]:
+                raise ValueError(f"Bad Audenaert trivial branch for dA={dA}")
+        else:
+            T = row["T_bar_LPSW"]
+            h2 = -(T * math.log(T) + (1 - T) * math.log(1 - T)) if T > 0 else 0.0
+            exp = T * math.log(dA - 1) + h2
+            if row["FA_regime"] != "audenaert" or abs(row["FA_entropy_gap_bound"] - exp) > 1e-5:
+                raise ValueError(f"Bad Audenaert branch for dA={dA}")
 
     # T5 audit checks (strict dynamic recomputation!)
     if au["n_checked_by_calculation"] != len(au["checked_by_calculation"]):
@@ -229,9 +259,9 @@ def main():
         ("T19_bad_N8_dim", lambda d: mutate_json(d, "results_t3.json", lambda o: o["N8"]["canonical_OBC"].__setitem__("d_nc", 2520))),
         ("T20_degenerate_spectrum", lambda d: mutate_json(d, "results_t3.json", lambda o: o["N4"]["canonical_OBC"].__setitem__("min_gap_c", 0.0))),
         ("T21_integrable_gap_ratio", lambda d: mutate_json(d, "results_t3.json", lambda o: o["N8"].__setitem__("ensemble_r_c_mean", 0.386))),
-        ("T22_corrupt_DE_gap", lambda d: mutate_json(d, "results_t3.json", lambda o: o["N8"]["canonical_OBC"]["cuts"]["2"]["pairs"]["minE0"].__setitem__("gap_DE", 9.9))),
-        ("T23_bad_deff", lambda d: mutate_json(d, "results_t3.json", lambda o: o["N4"]["canonical_OBC"]["cuts"]["1"]["pairs"]["minE0"].__setitem__("d_eff_nc", 0.5))),
-        ("T24_concavity_violation", lambda d: mutate_json(d, "results_t3.json", lambda o: o["N8"]["canonical_OBC"]["cuts"]["2"]["pairs"]["minE0"].__setitem__("S_mean_nc_4T", 9.0))),
+        ("T22_corrupt_DE_gap", lambda d: mutate_json(d, "results_t3.json", lambda o: o["N8"]["canonical_OBC"]["cuts"]["2"]["matched_c_set"]["members"][0].__setitem__("gap_DE", 9.9))),
+        ("T23_bad_deff", lambda d: mutate_json(d, "results_t3.json", lambda o: o["N4"]["canonical_OBC"]["cuts"]["1"]["primary_nc"].__setitem__("d_eff", 0.5))),
+        ("T24_concavity_violation", lambda d: mutate_json(d, "results_t3.json", lambda o: o["N8"]["canonical_OBC"]["cuts"]["2"]["primary_nc"]["time_avg"].__setitem__("4T", 9.0))),
         ("T25_nonzero_dS_dkappa_1", lambda d: mutate_json(d, "results_t4.json", lambda o: o["symbolic"].__setitem__("dS_dkappa_at_1", "f"))),
         ("T26_bad_d2S_dkappa2", lambda d: mutate_json(d, "results_t4.json", lambda o: o["symbolic"].__setitem__("d2S_dkappa2_at_1", "f**2/2"))),
         ("T27_positive_dS_off_1", lambda d: mutate_json(d, "results_t4.json", lambda o: o["dS_table"][0].__setitem__("dS_DE_minus_Haar", "0.1"))),
@@ -242,6 +272,10 @@ def main():
         ("T32_audit_count_mismatch", lambda d: mutate_json(d, "audit_report.json", lambda o: o.__setitem__("n_flagged", 99))),
         ("T33_cpp_tol_fail", lambda d: mutate_json(d, "cpp_crosscheck.json", lambda o: o.__setitem__("T1_max_err", 1e-6))),
         ("T34_manifest_sha_tamper", lambda d: open(os.path.join(d, "data", "results_t1.json"), "a").write(" ")),
+        ("T35_old_dimer_linear_drift", lambda d: mutate_json(d, "results_t3.json", lambda o: o["analytic_e1_vs_dimer_scaling"][4].__setitem__("e1_shifted_OBC", -15.8))),
+        ("T36_drop_tied_1131_state", lambda d: mutate_json(d, "results_t3.json", lambda o: o["N8"]["canonical_OBC"]["cuts"]["2"]["tie_group_1101_1131"]["members"].pop(2))),
+        ("T37_fa_clamp_at_1_bug", lambda d: mutate_json(d, "results_t4.json", lambda o: o["lpsw_fa_bounds_demo"][4].__setitem__("FA_entropy_gap_bound", 5.541264))),
+        ("T38_fa_nontrivial_flag_lie", lambda d: mutate_json(d, "results_t4.json", lambda o: o["lpsw_fa_bounds_demo"][4].__setitem__("nontrivial", True))),
     ]
 
     # Plus 2 live CLI refusal tests for -O and PYTHONOPTIMIZE=1!

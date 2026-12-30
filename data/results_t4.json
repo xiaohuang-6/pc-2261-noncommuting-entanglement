@@ -248,37 +248,52 @@
     {
       "dA": 4,
       "d_eff": 500,
+      "T_raw_LPSW": 0.089443,
       "T_bar_LPSW": 0.089443,
+      "T_cutoff_1_minus_inv_dA": 0.75,
+      "FA_regime": "audenaert",
       "FA_entropy_gap_bound": 0.399509,
       "nontrivial": true
     },
     {
       "dA": 16,
       "d_eff": 500,
+      "T_raw_LPSW": 0.357771,
       "T_bar_LPSW": 0.357771,
+      "T_cutoff_1_minus_inv_dA": 0.9375,
+      "FA_regime": "audenaert",
       "FA_entropy_gap_bound": 1.620986,
       "nontrivial": true
     },
     {
       "dA": 16,
       "d_eff": 1500,
+      "T_raw_LPSW": 0.206559,
       "T_bar_LPSW": 0.206559,
+      "T_cutoff_1_minus_inv_dA": 0.9375,
+      "FA_regime": "audenaert",
       "FA_entropy_gap_bound": 1.068734,
       "nontrivial": true
     },
     {
       "dA": 64,
       "d_eff": 1500,
+      "T_raw_LPSW": 0.826236,
       "T_bar_LPSW": 0.826236,
+      "T_cutoff_1_minus_inv_dA": 0.984375,
+      "FA_regime": "audenaert",
       "FA_entropy_gap_bound": 3.885013,
       "nontrivial": true
     },
     {
       "dA": 256,
       "d_eff": 1500,
+      "T_raw_LPSW": 3.304946,
       "T_bar_LPSW": 1.0,
-      "FA_entropy_gap_bound": 5.541264,
-      "nontrivial": true
+      "T_cutoff_1_minus_inv_dA": 0.996094,
+      "FA_regime": "trivial_log_dA",
+      "FA_entropy_gap_bound": 5.545177,
+      "nontrivial": false
     }
   ]
 }

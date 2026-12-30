@@ -163,27 +163,32 @@ def main():
         "note": "In PC-2261 sectors N_0 and C_0, the charge-moment obstruction of arXiv:2604.05043 vanishes identically; energy-variance mismatch kappa != 1 is its direct analogue under Hamiltonian evolution.",
     }
 
-    # 6. LPSW + Fannes-Audenaert certified temporal-fluctuation bound:
-    # E_t ||rho_A(t) - bar_rho_A||_1 <= sqrt(d_A^2 / d_eff) (for nondegenerate spectrum & nondegenerate gaps, Short 2011)
-    # Wait: tighter bound! Actually Short (2011) Thm 1 proves:
-    #   < ||rho_A(t) - omega_A||_1 >_t <= sqrt(d_A * Tr(omega_B^2)) <= sqrt(d_A^2 / d_eff)
-    # (for pure global state with omega = sum p_n |E_n><E_n|, and since omega has purity Tr(omega^2) = 1/d_eff,
-    #  Tr(omega_B^2) <= d_A * Tr(omega^2) = d_A / d_eff -> sqrt(d_A^2 / d_eff) = d_A / sqrt(d_eff)!).
-    # Note: strictly nondegenerate energy gaps (E_i - E_j = E_k - E_l => (i,j)=(k,l) or (i=j and k=l)) gives exact factor 1!
-    # Fannes-Audenaert (2007): for T = (1/2)||rho - sigma||_1 in [0,1]:
-    #   |S(rho) - S(sigma)| <= T * log(d_A - 1) + h_2(T),
-    #   and by concavity of S: 0 <= S(bar_rho_A) - <S(rho_A(t))>_t <= T_bar * log(d_A - 1) + h_2(T_bar)
-    #   (using Jensen on the concave RHS!).
+    # 6. LPSW + Fannes-Audenaert certified temporal-fluctuation bound (exact piecewise Audenaert 2007):
+    # For T = (1/2)||rho - sigma||_1 in [0,1] and dimension d_A >= 2:
+    #   |S(rho) - S(sigma)| <= T * log(d_A - 1) + h_2(T)   if 0 <= T <= 1 - 1/d_A
+    #                       <= log(d_A)                     if 1 - 1/d_A < T <= 1
+    # Note T*log(d_A-1)+h_2(T) peaks at T = 1 - 1/d_A (value log(d_A)) and decreases toward log(d_A-1) at T=1;
+    # clamping T at 1 would erroneously report log(d_A - 1) < log(d_A).
     lpsw_demo = []
     for dA, deff_val in [(4, 500), (16, 500), (16, 1500), (64, 1500), (256, 1500)]:
-        T_bar = min(1.0, 0.5 * dA / math.sqrt(deff_val))
-        h2 = -(T_bar * math.log(T_bar) + (1 - T_bar) * math.log(1 - T_bar)) if 0 < T_bar < 1 else 0.0
-        fa_bnd = T_bar * math.log(dA - 1) + h2
+        T_raw = 0.5 * dA / math.sqrt(deff_val)
+        T_bar = min(1.0, T_raw)
+        cutoff = 1.0 - 1.0 / dA
+        if T_bar <= cutoff:
+            h2 = -(T_bar * math.log(T_bar) + (1 - T_bar) * math.log(1 - T_bar)) if T_bar > 0 else 0.0
+            fa_bnd = T_bar * math.log(dA - 1) + h2
+            regime = "audenaert"
+        else:
+            fa_bnd = math.log(dA)
+            regime = "trivial_log_dA"
         lpsw_demo.append({
             "dA": dA, "d_eff": deff_val,
+            "T_raw_LPSW": round(T_raw, 6),
             "T_bar_LPSW": round(T_bar, 6),
+            "T_cutoff_1_minus_inv_dA": round(cutoff, 6),
+            "FA_regime": regime,
             "FA_entropy_gap_bound": round(fa_bnd, 6),
-            "nontrivial": fa_bnd < math.log(dA),
+            "nontrivial": fa_bnd < math.log(dA) - 1e-12,
         })
 
     out = {
