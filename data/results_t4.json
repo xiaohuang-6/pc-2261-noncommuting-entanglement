@@ -1,0 +1,284 @@
+{
+  "theorem": "T4_energy_shell_and_LPSW_bounds",
+  "precision_dps": 80,
+  "symbolic": {
+    "dS_DE_minus_Haar": "-f*kappa/2 + f/2 + log(f*kappa - f + 1)/2",
+    "dS_in_delta_1_minus_kappa": "delta*f/2 + log(-delta*f + 1)/2",
+    "dS_taylor_around_kappa_1": "-delta**4*f**4/8 - delta**3*f**3/6 - delta**2*f**2/4",
+    "dS_dkappa_at_1": "0",
+    "d2S_dkappa2_at_1": "-f**2/2",
+    "dS_dkappa_general": "-f**2*(kappa - 1)/(2*(f*kappa - f + 1))",
+    "dS_single_eigenstate_kappa_0": "f/2 + log(1 - f)/2",
+    "dkappa_crit_linear": "2*(d0*f - 1)/(N*d0*(f - 1))",
+    "delta2_crit_quadratic": "4/((1 - f)*N)"
+  },
+  "dS_table": [
+    {
+      "f": "1/8",
+      "kappa": 0.0,
+      "dS_DE_minus_Haar": "[-0.00426569631226131157 +/- 3.18e-21]"
+    },
+    {
+      "f": "1/8",
+      "kappa": 0.25,
+      "dS_DE_minus_Haar": "[-0.00234503640662625995 +/- 1.45e-21]"
+    },
+    {
+      "f": "1/8",
+      "kappa": 0.5,
+      "dS_DE_minus_Haar": "[-0.00101926056878558584 +/- 3.54e-21]"
+    },
+    {
+      "f": "1/8",
+      "kappa": 0.75,
+      "dS_DE_minus_Haar": "[-0.000249349157290150578 +/- 4.99e-22]"
+    },
+    {
+      "f": "1/8",
+      "kappa": 1.0,
+      "dS_DE_minus_Haar": "0"
+    },
+    {
+      "f": "1/8",
+      "kappa": 1.25,
+      "dS_DE_minus_Haar": "[-0.000239170666623155814 +/- 4.86e-22]"
+    },
+    {
+      "f": "1/8",
+      "kappa": 1.5,
+      "dS_DE_minus_Haar": "[-0.000937689091782578710 +/- 3.04e-22]"
+    },
+    {
+      "f": "1/4",
+      "kappa": 0.0,
+      "dS_DE_minus_Haar": "[-0.0188410362258904637 +/- 1.97e-20]"
+    },
+    {
+      "f": "1/4",
+      "kappa": 0.25,
+      "dS_DE_minus_Haar": "[-0.0100696823891222508 +/- 7.73e-21]"
+    },
+    {
+      "f": "1/4",
+      "kappa": 0.5,
+      "dS_DE_minus_Haar": "[-0.00426569631226131157 +/- 3.18e-21]"
+    },
+    {
+      "f": "1/4",
+      "kappa": 0.75,
+      "dS_DE_minus_Haar": "[-0.00101926056878558584 +/- 3.54e-21]"
+    },
+    {
+      "f": "1/4",
+      "kappa": 1.0,
+      "dS_DE_minus_Haar": "0"
+    },
+    {
+      "f": "1/4",
+      "kappa": 1.25,
+      "dS_DE_minus_Haar": "[-0.000937689091782578710 +/- 3.04e-22]"
+    },
+    {
+      "f": "1/4",
+      "kappa": 1.5,
+      "dS_DE_minus_Haar": "[-0.00360848217180827273 +/- 6.04e-22]"
+    },
+    {
+      "f": "3/8",
+      "kappa": 0.0,
+      "dS_DE_minus_Haar": "[-0.0475018146228677768 +/- 2.55e-20]"
+    },
+    {
+      "f": "3/8",
+      "kappa": 0.25,
+      "dS_DE_minus_Haar": "[-0.0244958434352884281 +/- 3.98e-20]"
+    },
+    {
+      "f": "3/8",
+      "kappa": 0.5,
+      "dS_DE_minus_Haar": "[-0.0100696823891222508 +/- 7.73e-21]"
+    },
+    {
+      "f": "3/8",
+      "kappa": 0.75,
+      "dS_DE_minus_Haar": "[-0.00234503640662625995 +/- 1.45e-21]"
+    },
+    {
+      "f": "3/8",
+      "kappa": 1.0,
+      "dS_DE_minus_Haar": "0"
+    },
+    {
+      "f": "3/8",
+      "kappa": 1.25,
+      "dS_DE_minus_Haar": "[-0.00206892065515643369 +/- 2.44e-23]"
+    },
+    {
+      "f": "3/8",
+      "kappa": 1.5,
+      "dS_DE_minus_Haar": "[-0.00782487153667038883 +/- 5.2e-23]"
+    },
+    {
+      "f": "1/2",
+      "kappa": 0.0,
+      "dS_DE_minus_Haar": "[-0.0965735902799726547 +/- 8.63e-21]"
+    },
+    {
+      "f": "1/2",
+      "kappa": 0.25,
+      "dS_DE_minus_Haar": "[-0.0475018146228677768 +/- 2.55e-20]"
+    },
+    {
+      "f": "1/2",
+      "kappa": 0.5,
+      "dS_DE_minus_Haar": "[-0.0188410362258904637 +/- 1.97e-20]"
+    },
+    {
+      "f": "1/2",
+      "kappa": 0.75,
+      "dS_DE_minus_Haar": "[-0.00426569631226131157 +/- 3.18e-21]"
+    },
+    {
+      "f": "1/2",
+      "kappa": 1.0,
+      "dS_DE_minus_Haar": "0"
+    },
+    {
+      "f": "1/2",
+      "kappa": 1.25,
+      "dS_DE_minus_Haar": "[-0.00360848217180827273 +/- 6.04e-22]"
+    },
+    {
+      "f": "1/2",
+      "kappa": 1.5,
+      "dS_DE_minus_Haar": "[-0.0134282243428951221 +/- 1.69e-20]"
+    }
+  ],
+  "critical_thresholds": [
+    {
+      "N": 4,
+      "f": "1/4",
+      "haar_gap_asym": "[0.02083333333333333 +/- 3.34e-18]",
+      "delta_crit_quad_approx": "[1.154700538379252 +/- 4.72e-16]",
+      "delta_crit_quad_exact": "[1.046366927927541 +/- 3.55e-16]",
+      "dkappa_crit_lin_k0_0p5": "[1.166666666666667 +/- 3.34e-16]"
+    },
+    {
+      "N": 4,
+      "f": "3/8",
+      "haar_gap_asym": "[0.05625000000000000 +/- 3e-22]",
+      "delta_crit_quad_approx": "[1.264911064067352 +/- 2.68e-16]",
+      "delta_crit_quad_exact": "[1.073329393823484 +/- 3.71e-16]",
+      "dkappa_crit_lin_k0_0p5": "[1.300000000000000 +/- 3e-20]"
+    },
+    {
+      "N": 8,
+      "f": "1/4",
+      "haar_gap_asym": "[0.01041666666666667 +/- 3.34e-18]",
+      "delta_crit_quad_approx": "[0.8164965809277260 +/- 3.28e-17]",
+      "delta_crit_quad_exact": "[0.7619120742808023 +/- 4.31e-17]",
+      "dkappa_crit_lin_k0_0p5": "[0.5833333333333333 +/- 3.34e-17]"
+    },
+    {
+      "N": 8,
+      "f": "3/8",
+      "haar_gap_asym": "[0.02812500000000000 +/- 3e-22]",
+      "delta_crit_quad_approx": "[0.8944271909999159 +/- 2.15e-17]",
+      "delta_crit_quad_exact": "[0.7973496385115090 +/- 2.42e-17]",
+      "dkappa_crit_lin_k0_0p5": "[0.6500000000000000 +/- 3e-21]"
+    },
+    {
+      "N": 16,
+      "f": "1/4",
+      "haar_gap_asym": "[0.005208333333333333 +/- 3.34e-19]",
+      "delta_crit_quad_approx": "[0.5773502691896258 +/- 3.55e-17]",
+      "delta_crit_quad_exact": "[0.5499130919347803 +/- 4.75e-17]",
+      "dkappa_crit_lin_k0_0p5": "[0.2916666666666667 +/- 3.34e-17]"
+    },
+    {
+      "N": 16,
+      "f": "3/8",
+      "haar_gap_asym": "[0.01406250000000000 +/- 3e-22]",
+      "delta_crit_quad_approx": "[0.6324555320336759 +/- 3.37e-17]",
+      "delta_crit_quad_exact": "[0.5834754261184668 +/- 9.61e-18]",
+      "dkappa_crit_lin_k0_0p5": "[0.3250000000000000 +/- 3e-21]"
+    },
+    {
+      "N": 32,
+      "f": "1/4",
+      "haar_gap_asym": "[0.002604166666666667 +/- 3.34e-19]",
+      "delta_crit_quad_approx": "[0.4082482904638630 +/- 1.64e-17]",
+      "delta_crit_quad_exact": "[0.3944791464604305 +/- 5.65e-18]",
+      "dkappa_crit_lin_k0_0p5": "[0.1458333333333333 +/- 3.34e-17]"
+    },
+    {
+      "N": 32,
+      "f": "3/8",
+      "haar_gap_asym": "[0.007031250000000000 +/- 3e-23]",
+      "delta_crit_quad_approx": "[0.4472135954999579 +/- 3.93e-17]",
+      "delta_crit_quad_exact": "[0.4225708717586713 +/- 1.55e-17]",
+      "dkappa_crit_lin_k0_0p5": "[0.1625000000000000 +/- 3e-21]"
+    },
+    {
+      "N": 100,
+      "f": "1/4",
+      "haar_gap_asym": "[0.0008333333333333333 +/- 3.34e-20]",
+      "delta_crit_quad_approx": "[0.2309401076758503 +/- 5.81e-18]",
+      "delta_crit_quad_exact": "[0.2265172117688141 +/- 1.57e-17]",
+      "dkappa_crit_lin_k0_0p5": "[0.04666666666666667 +/- 3.34e-18]"
+    },
+    {
+      "N": 100,
+      "f": "3/8",
+      "haar_gap_asym": "[0.002250000000000000 +/- 3e-23]",
+      "delta_crit_quad_approx": "[0.2529822128134703 +/- 4.66e-17]",
+      "delta_crit_quad_exact": "[0.2450462629910089 +/- 3.19e-17]",
+      "dkappa_crit_lin_k0_0p5": "[0.05200000000000000 +/- 3e-22]"
+    }
+  ],
+  "charge_moment_comparison_2604_05043": {
+    "full_space_product_sum_var_per_qubit": "1/2",
+    "full_space_haar_sum_var_per_qubit": "3/4",
+    "full_space_deficit_ratio": "2/3",
+    "pc2261_N0_charge_moments_all_k": "0 identically",
+    "pc2261_C0_charge_moments_all_k": "0 identically",
+    "note": "In PC-2261 sectors N_0 and C_0, the charge-moment obstruction of arXiv:2604.05043 vanishes identically; energy-variance mismatch kappa != 1 is its direct analogue under Hamiltonian evolution."
+  },
+  "lpsw_fa_bounds_demo": [
+    {
+      "dA": 4,
+      "d_eff": 500,
+      "T_bar_LPSW": 0.089443,
+      "FA_entropy_gap_bound": 0.399509,
+      "nontrivial": true
+    },
+    {
+      "dA": 16,
+      "d_eff": 500,
+      "T_bar_LPSW": 0.357771,
+      "FA_entropy_gap_bound": 1.620986,
+      "nontrivial": true
+    },
+    {
+      "dA": 16,
+      "d_eff": 1500,
+      "T_bar_LPSW": 0.206559,
+      "FA_entropy_gap_bound": 1.068734,
+      "nontrivial": true
+    },
+    {
+      "dA": 64,
+      "d_eff": 1500,
+      "T_bar_LPSW": 0.826236,
+      "FA_entropy_gap_bound": 3.885013,
+      "nontrivial": true
+    },
+    {
+      "dA": 256,
+      "d_eff": 1500,
+      "T_bar_LPSW": 1.0,
+      "FA_entropy_gap_bound": 5.541264,
+      "nontrivial": true
+    }
+  ]
+}

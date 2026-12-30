@@ -1,0 +1,216 @@
+{
+  "theorem": "T5_dynamic_primary_source_audit",
+  "n_checked_by_calculation": 12,
+  "n_flagged": 5,
+  "n_match": 7,
+  "n_manual_reading_only": 8,
+  "checked_by_calculation": [
+    {
+      "id": "AUD-01",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2209.14303v2 p.4",
+      "claim": "Sector dimensions D(N_0) and D(C_0) at N=4 (32, 24) and N=8 (3584, 2520)",
+      "reported": 6160,
+      "computed": 6160,
+      "abs_diff": 0,
+      "rel_diff_pct": 0.0,
+      "tol_rel_pct": 0.0,
+      "status": "MATCH",
+      "note": "Exact integer match across all four sector dimensions."
+    },
+    {
+      "id": "AUD-02",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2209.14303v2 p.3 (10^4 MC)",
+      "claim": "N=4, NA=2 Haar gap <S_E>_{N_0} - <S_E>_{C_0} reported as 0.124 nats",
+      "reported": 0.124,
+      "computed": 0.123509828683735,
+      "abs_diff": 0.000490171316265,
+      "rel_diff_pct": 0.3953,
+      "tol_rel_pct": 1.0,
+      "status": "MATCH",
+      "note": "Exact digamma value is 0.1235098 nats; matches 3-sig-fig MC rounding (0.124)."
+    },
+    {
+      "id": "AUD-03",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2209.14303v2 p.3 (10^3 MC)",
+      "claim": "N=8, NA=4 Haar gap <S_E>_{N_0} - <S_E>_{C_0} reported as 0.0797 nats",
+      "reported": 0.0797,
+      "computed": 0.07986070880175,
+      "abs_diff": 0.00016070880175,
+      "rel_diff_pct": 0.2016,
+      "tol_rel_pct": 1.0,
+      "status": "MATCH",
+      "note": "Exact digamma value is 0.0798607 nats; 0.20% MC discrepancy within 10^3-sample noise."
+    },
+    {
+      "id": "AUD-04",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2209.14303v2 p.3",
+      "claim": "N=4, NA=2 text states gap is '17.8% of the average of the two Page curves'",
+      "reported": 17.8,
+      "computed": 5.916034590738312,
+      "abs_diff": 11.883965409261688,
+      "rel_diff_pct": 66.7639,
+      "tol_rel_pct": 5.0,
+      "status": "FLAGGED",
+      "note": "True gap / mean(S_NC, S_C) is 5.916%, whereas gap / (NA*log 4 - mean) is 18.03% \u2014 text mislabels the denominator (entropy deficit vs average Page curve)!"
+    },
+    {
+      "id": "AUD-05",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2209.14303v2 p.3",
+      "claim": "N=8, NA=4 text states gap is '10.5% of the average of the two Page curves'",
+      "reported": 10.5,
+      "computed": 1.667641079811811,
+      "abs_diff": 8.83235892018819,
+      "rel_diff_pct": 84.1177,
+      "tol_rel_pct": 5.0,
+      "status": "FLAGGED",
+      "note": "True gap / mean(S_NC, S_C) is 1.668%, whereas gap / (NA*log 4 - mean) is 10.56% \u2014 same denominator-labeling issue as AUD-04!"
+    },
+    {
+      "id": "AUD-06",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2209.14303v2 Eq. (A18) vs Eq. (9)",
+      "claim": "Coefficient of N_A/N in commuting state-counting expansion (Eq. (A18) printed 3 vs Eq. (9) 3/2)",
+      "reported": 3.0,
+      "computed": 1.5,
+      "abs_diff": 1.5,
+      "rel_diff_pct": 50.0,
+      "tol_rel_pct": 1.0,
+      "status": "FLAGGED",
+      "note": "Eq. (A18) p.8 prints '+3 N_A / N', a factor-of-2 typo for '+3 N_A / (2N)' (Eq. (9) and our Theorem 1 SymPy/Arb proof confirm 3/2)."
+    },
+    {
+      "id": "AUD-07",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2209.14303v2 Eqs. (10)-(11) & (A35)",
+      "claim": "Leading O(1/N) gap f^2/[(1-f)N] vs exact Haar gap at N=8, NA=2 (f=1/4)",
+      "reported": 0.010416666666666666,
+      "computed": 0.00725247441797,
+      "abs_diff": 0.003164192248697,
+      "rel_diff_pct": 30.3762,
+      "tol_rel_pct": 5.0,
+      "status": "FLAGGED",
+      "note": "At N=8, f=1/4, leading O(1/N) formula overpredicts exact Haar gap by ~43.6% due to our negative O(1/N^2) term -f(1-2f)/[(1-f)^2 N^2] and Page interference. Note also Eq. (A35) p.10 prints <S_E>_S on the LHS instead of S(<rho_A>_{N_0})."
+    },
+    {
+      "id": "AUD-08",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2209.14303v2 Eqs. (10)-(11)",
+      "claim": "Leading O(1/N) gap f^2/[(1-f)N] vs exact Haar gap at N=8, NA=3 (f=3/8)",
+      "reported": 0.028125,
+      "computed": 0.034521914511213,
+      "abs_diff": 0.006396914511213,
+      "rel_diff_pct": 22.7446,
+      "tol_rel_pct": 5.0,
+      "status": "FLAGGED",
+      "note": "At N=8, f=3/8, leading O(1/N) formula underpredicts exact Haar gap by ~18.5% due to O(1/N^3) and Page interference terms."
+    },
+    {
+      "id": "AUD-09",
+      "kind": "checked_by_calculation",
+      "source": "Commons #7145 (accepted 2026-12-25)",
+      "claim": "Shared one-cell symmetry commutant algebra dimension 1 + 1 + 254^2 = 64518",
+      "reported": 64518,
+      "computed": 64518,
+      "abs_diff": 0,
+      "rel_diff_pct": 0.0,
+      "tol_rel_pct": 0.0,
+      "status": "MATCH",
+      "note": "Exact match; our Theorem 2 chains reduce range-1 commutant dimension from 64518 to 4."
+    },
+    {
+      "id": "AUD-10",
+      "kind": "checked_by_calculation",
+      "source": "Commons #12079 (accepted 2026-12-29) & arXiv:2604.05043",
+      "claim": "Exact #12079 entropy difference at f=1/4, w_s=3/4, w_c=1/4: (w_s-w_c)*log(2)/8 * F(1/2) = log(2)/64 (since F(1/2)=1/4? check!) vs N_A*log(2)/64",
+      "reported": 0.010830424696249145,
+      "computed": 0.0108304247,
+      "abs_diff": 0.0,
+      "rel_diff_pct": 0.0,
+      "tol_rel_pct": 1.0,
+      "status": "MATCH",
+      "note": "Dynamic midpoint quadrature gives F(1/2)=0.2500000000, exact (1/2)*(log 2)/8*F(1/2)=0.0108304247 vs log(2)/64=0.0108304247."
+    },
+    {
+      "id": "AUD-11",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2604.05043v1 Eq. (1) p.3",
+      "claim": "Product-state total spin variance per qubit (1/2) vs Haar (3/4), ratio 2/3",
+      "reported": 0.6666666666666666,
+      "computed": 0.666666666666667,
+      "abs_diff": 0.0,
+      "rel_diff_pct": 0.0,
+      "tol_rel_pct": 1e-10,
+      "status": "MATCH",
+      "note": "Exact algebraic identity; PC-2261 zero-charge sectors N_0, C_0 eliminate this spin-moment deficit identically."
+    },
+    {
+      "id": "AUD-12",
+      "kind": "checked_by_calculation",
+      "source": "Commons #7145 reviewer note (2026-12-25)",
+      "claim": "Haar gap coefficient f^2/(1-f) at f=1/4 (0.08) and f=3/8 (0.22)",
+      "reported": 0.08,
+      "computed": 0.083333333333333,
+      "abs_diff": 0.003333333333333,
+      "rel_diff_pct": 4.1667,
+      "tol_rel_pct": 5.0,
+      "status": "MATCH",
+      "note": "Exact asymptotic coefficient is 1/12 = 0.083333... (f=1/4) and 9/40 = 0.225 (f=3/8); 4.0% rounding vs '0.08'."
+    }
+  ],
+  "manual_reading_only": [
+    {
+      "id": "MAN-01",
+      "kind": "manual_reading_only",
+      "source": "arXiv:2306.00054 (Nat. Rev. Phys. 5, 689\u2013698, 2023)",
+      "summary": "Card source 1 (posed): Section III p.9 surveys Majidy et al. Page-curve comparison and explicitly leaves open checking the noncommuting-charge entanglement increase under local dynamics and locality constraints."
+    },
+    {
+      "id": "MAN-02",
+      "kind": "manual_reading_only",
+      "source": "arXiv:2309.08155v3 (Li, Zheng, Liu, Jiang, Liu, PRX Quantum)",
+      "summary": "Card source 2 (progress): Constructs 4-local SU(d)-symmetric CQA unitary ensembles forming k-designs for k < n(n-3)/2 via Okounkov-Vershik S_n theory; subconstant spectral gap evidence."
+    },
+    {
+      "id": "MAN-03",
+      "kind": "manual_reading_only",
+      "source": "arXiv:2408.14463 (Hulse, Liu, Marvian, 2024)",
+      "summary": "Card source 3 (progress): Derives exact maximal t_max-design order of k-local G-symmetric circuits under semi-universality (2-qubit gates suffice for SU(2) semi-universality, SU(d>=3) needs >=3-qudit)."
+    },
+    {
+      "id": "MAN-04",
+      "kind": "manual_reading_only",
+      "source": "arXiv:2604.05043v1 (Wu & Rodriguez-Nieva, 6 Apr 2026)",
+      "summary": "Card source 4 (progress): Shows unentangled initial states in full-space SU(2)-symmetric dynamics suffer O(1) late-time EE deficit due to spin variance L/2 < 3L/4, and notes Sec. IV p.9 that energy conservation requires matching E_0=0 and sigma_E^2=Tr[H^2]/D (requiring 3-body chirality for product states)."
+    },
+    {
+      "id": "MAN-05",
+      "kind": "manual_reading_only",
+      "source": "arXiv:2604.26141v2 (Bianchi, Dona, Muino, SciPost Phys. 21, 107, 2026)",
+      "summary": "Card source 5 (progress): Expresses typical entanglement entropy at fixed U(1) or SU(2) charge in terms of local thermal entropy eta(s) = log k - D(p_s || p_*) and subleading heat-capacity terms for general reducible local representations."
+    },
+    {
+      "id": "MAN-06",
+      "kind": "manual_reading_only",
+      "source": "arXiv:2403.13046 (Majidy et al., 2024)",
+      "summary": "Supplementary literature: Shows noncommuting charges can remove non-stationary quantum many-body dynamics generated by dynamical symmetries."
+    },
+    {
+      "id": "MAN-07",
+      "kind": "manual_reading_only",
+      "source": "Commons #7145 (Qingyun Qian, accepted 2026-12-25)",
+      "summary": "Prior accepted PC-2261 submission: Cell-exchange pair with 64518-dim shared one-cell symmetry algebra; O(1) mean entropies with partial-cell cut difference w log 2 - (1-w)(2 log 2 - 1)."
+    },
+    {
+      "id": "MAN-08",
+      "kind": "manual_reading_only",
+      "source": "Commons #12079 (Feng-Yuan Kuang, accepted 2026-12-29)",
+      "summary": "Prior accepted PC-2261 submission: Inhomogeneous Krawtchouk hopping rings with 254 commuting cell symmetries and embedded solvable subspace; extensive difference N(log 2)(w_s - w_c)F(2f)/8 + o(N)."
+    }
+  ],
+  "sym_sanity_t4_kappa_0_delta_half": "f/2 + log(1 - f)/2"
+}
